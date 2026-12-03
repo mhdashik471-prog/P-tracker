@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="google-site-verification" content="bI3FnUtZO30TkM2Zr22R43OkKTEmKhtgoFJEZSGwnAE" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>P tracker - Personal Finance</title>
@@ -51,7 +50,6 @@
     to { opacity: 1; transform: scale(1) translateY(0); }
   }
 
-  /* Loading Overlay */
   .loading-overlay {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(5px);
     display: flex; align-items: center; justify-content: center; z-index: 10002;
@@ -66,7 +64,6 @@
     border-radius: 50%; animation: spin 0.7s linear infinite;
   }
 
-  /* Centered Colored Popup Banner */
   .center-toast-overlay {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     pointer-events: none; z-index: 10010; padding: 16px;
@@ -81,7 +78,6 @@
   .center-toast.info { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
   .center-toast.warn { background: linear-gradient(135deg, #d97706, #b45309); }
 
-  /* Pending Due Loans Stack at Top */
   .due-alerts-stack {
     width: 100%; max-width: 840px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
   }
@@ -102,7 +98,6 @@
     padding: 6px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
   }
 
-  /* Centered Rounded Modals */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(5px);
     display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999;
@@ -117,7 +112,6 @@
   .modal-header h3 { margin: 0; font-size: 17px; font-weight: 800; }
   .close-modal { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; font-weight: 700; display: flex; align-items: center; justify-content: center; color: #475569; }
 
-  /* Auth & Setup Cards */
   .auth-wrapper { width: 100%; min-height: 82vh; display: flex; align-items: center; justify-content: center; }
   .auth-card {
     background: #fff; width: 100%; max-width: 430px; padding: 28px 24px; border-radius: 24px;
@@ -146,12 +140,6 @@
   }
   .divider { margin: 14px 0; font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; }
 
-  /* OTP & Terms Consent */
-  .otp-banner {
-    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 12px;
-    margin-bottom: 12px; text-align: left; font-size: 12px; color: #1e3a8a;
-  }
-  .otp-code-input { font-size: 20px !important; font-weight: 900; letter-spacing: 6px; text-align: center; }
   .consent-scroll {
     background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px;
     max-height: 245px; overflow-y: auto; font-size: 12.5px; line-height: 1.55; color: #334155;
@@ -166,7 +154,6 @@
   }
   .tick-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: #2563eb; flex-shrink: 0; }
 
-  /* Password Eye Wrapper */
   .pass-wrap { position: relative; }
   .pass-wrap input { padding-right: 38px; }
   .eye-toggle-btn {
@@ -175,7 +162,6 @@
     display: flex; align-items: center; justify-content: center;
   }
 
-  /* Setup Options */
   .setup-opt-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; text-align: left; }
   .setup-opt {
     padding: 12px; border: 2px solid #e2e8f0; border-radius: 14px; cursor: pointer;
@@ -183,7 +169,6 @@
   }
   .setup-opt.selected { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
 
-  /* Top Header */
   .top-header {
     display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
     background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); padding: 10px 14px;
@@ -205,7 +190,6 @@
     padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
   }
 
-  /* Account Profile Switcher Bar */
   .account-bar {
     display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px;
     background: rgba(255, 255, 255, 0.94); padding: 6px; border-radius: 16px;
@@ -231,7 +215,6 @@
     font-weight: 800; cursor: pointer; background: #eff6ff; color: #1d4ed8; white-space: nowrap;
   }
 
-  /* Balance Cards */
   .balance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
   .balance-grid.single-col { grid-template-columns: 1fr; }
   .b-card {
@@ -252,7 +235,6 @@
   }
   .spend-pill-val { color: var(--expense); font-weight: 800; font-size: 13px; }
 
-  /* Cards & Forms */
   .card {
     background: rgba(255, 255, 255, 0.96); padding: 18px; border-radius: 18px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07); margin-bottom: 14px;
@@ -284,7 +266,6 @@
     cursor: pointer; width: 100%; box-shadow: 0 6px 18px rgba(2, 132, 199, 0.3);
   }
 
-  /* Loan Section */
   .loan-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .lt-box { padding: 10px; border-radius: 12px; text-align: center; border: 1px solid var(--border); }
   .lt-box.rec { background: #f0fdf4; border-color: #bbf7d0; }
@@ -294,7 +275,6 @@
   .wa-btn.locked { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
   .settle-btn { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
 
-  /* Master More & Pro Lock */
   .master-more-btn {
     width: 100%; padding: 13px 16px; background: #0f172a; color: #fff; border: none;
     border-radius: 16px; font-size: 14px; font-weight: 700; cursor: pointer;
@@ -309,7 +289,6 @@
     border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
   }
 
-  /* Summary & Transactions */
   .filter-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: #f8fafc; padding: 10px; border-radius: 12px; margin: 10px 0; border: 1px solid var(--border); text-align: center; }
   .filter-summary.has-highlight { grid-template-columns: repeat(3, 1fr); }
   .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px; border-bottom: 1px solid #f1f5f9; gap: 8px; }
@@ -328,7 +307,6 @@
   .plan-card.combo { border-color: #f59e0b; background: #fffbeb; }
   .plan-price { font-size: 18px; font-weight: 900; color: #0f172a; }
 
-  /* Dark Theme */
   body.dark-theme { background: linear-gradient(135deg, #020617 0%, #0f172a 100%); color: #f1f5f9; }
   body.dark-theme .top-header, body.dark-theme .account-bar, body.dark-theme .b-card:not(.total):not(.bank-highlight),
   body.dark-theme .spend-pill, body.dark-theme .card, body.dark-theme .modal-box, body.dark-theme .auth-card, body.dark-theme .loader-box {
@@ -351,10 +329,8 @@
 </head>
 <body>
 
-<!-- CENTERED COLORED POPUP CONTAINER -->
 <div class="center-toast-overlay" id="centerToastOverlay"></div>
 
-<!-- LOADING OVERLAY -->
 <div class="loading-overlay hidden" id="loadingOverlay">
   <div class="loader-box">
     <div class="spinner"></div>
@@ -362,7 +338,6 @@
   </div>
 </div>
 
-<!-- ALL PENDING OVERDUE LOAN REMINDERS STACK AT TOP -->
 <div class="due-alerts-stack hidden" id="dueAlertsStack"></div>
 
 <!-- 1. SIGN UP / LOGIN SCREEN -->
@@ -383,7 +358,7 @@
         <span style="font-size:18px; color:#2563eb;">G</span> Sign Up / Restore with Google
       </button>
       <p style="font-size:11px; color:#64748b; margin-top:10px; line-height:1.45;">
-        Connect your Google account & verify Email OTP once during Sign Up or Reinstall. Regular logins use Username & Password.
+        Connect your Google account to create or restore your ledger. Regular logins use Username & Password or registered Biometrics.
       </p>
     </div>
 
@@ -414,29 +389,8 @@
 
       <div class="divider">OR</div>
       <button type="button" class="bio-btn" onclick="triggerBiometricUnlock()">
-        👆 Unlock with Fingerprint / Face Lock
+        👆 Fingerprint / Face Lock
       </button>
-    </div>
-
-    <!-- EMAIL OTP VERIFICATION BLOCK -->
-    <div id="otpVerifyBlock" class="hidden" style="text-align:left;">
-      <div class="otp-banner">
-        <strong>📧 Google Email OTP Verification</strong><br>
-        One-time verification code sent to <strong id="otpTargetEmail"></strong>.<br>
-        <span style="display:inline-block; margin-top:4px; background:#dbeafe; padding:2px 8px; border-radius:6px; font-weight:800;">
-          Verification OTP Code: <span id="demoOtpHint">123456</span>
-        </span>
-      </div>
-      <form id="otpForm">
-        <div style="margin-bottom:12px;">
-          <label>🔢 Enter 6-Digit Email OTP</label>
-          <input type="text" id="otpCodeInput" class="otp-code-input" maxlength="6" placeholder="••••••" required>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="add-row-btn" onclick="cancelOtpStep()">← Back</button>
-          <button type="submit" class="submit-btn">✅ Verify & Continue</button>
-        </div>
-      </form>
     </div>
   </div>
 </div>
@@ -537,10 +491,8 @@
     </div>
   </div>
 
-  <!-- Primary & Secondary Account Switcher Bar -->
   <div class="account-bar" id="accountBar"></div>
 
-  <!-- Balances (Animated Count-Up on Reveal) -->
   <div class="balance-grid" id="balanceGrid">
     <div class="b-card" id="cashCardBox" onclick="toggleBalancePrivacy()">
       <div class="b-label" id="cashCardLabel">💵 Cash Balance</div>
@@ -567,7 +519,6 @@
     </div>
   </div>
 
-  <!-- Transaction Entry Form -->
   <div class="card">
     <div class="type-toggle">
       <button type="button" class="type-btn active inc" id="btnInc" onclick="switchTypeWithLoader('Income')">💰 + Income</button>
@@ -588,7 +539,6 @@
     </form>
   </div>
 
-  <!-- Pending Loans Card -->
   <div class="card hidden" id="loanCard">
     <div class="section-title">
       <span>🤝 Pending Loans & Debts</span>
@@ -607,14 +557,12 @@
     <div id="personLoanList"></div>
   </div>
 
-  <!-- Master More Button -->
   <button type="button" class="master-more-btn" onclick="toggleMoreSection()">
     <span>📊 Monthly Overview, Analytics & History</span>
     <span id="masterToggleLabel" style="font-size:11px; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:20px;">▼ Open</span>
   </button>
 
   <div id="moreContent" class="hidden">
-    <!-- Monthly Overview with Previous Month +/- Difference (Pro ₹19 Feature) -->
     <div class="card">
       <div class="section-title">
         <span>📅 Monthly Overview (<span id="monthlyMonthLabel">Current Month</span>)</span>
@@ -643,7 +591,6 @@
       </div>
     </div>
 
-    <!-- Pro Charts -->
     <div id="chartsWrapper">
       <div class="card">
         <div class="section-title">
@@ -672,7 +619,6 @@
       </div>
     </div>
 
-    <!-- Transaction History -->
     <div class="card">
       <div class="section-title">
         <span>📜 Transaction History</span>
@@ -706,7 +652,6 @@
         </div>
       </div>
 
-      <!-- Period Income, Period Expense & Smart Highlight Category -->
       <div class="filter-summary" id="filterSummaryGrid">
         <div>
           <div style="font-size:11px; color:#64748b; font-weight:700;">Period Income</div>
@@ -779,7 +724,7 @@
   </div>
 </div>
 
-<!-- ADD SECONDARY BANK MODAL (Triggered ONLY from "+ Add Account" button — ₹49 Lifetime) -->
+<!-- ADD SECONDARY BANK MODAL -->
 <div class="modal-backdrop hidden" id="addBankPlanModal">
   <div class="modal-box" style="max-width:440px;">
     <div class="modal-header">
@@ -815,7 +760,7 @@
   </div>
 </div>
 
-<!-- UPGRADE PLANS MODAL (Pro ₹19 & Combo ₹69 ONLY) -->
+<!-- UPGRADE PLANS MODAL -->
 <div class="modal-backdrop hidden" id="plansModal">
   <div class="modal-box">
     <div class="modal-header">
@@ -889,7 +834,18 @@
       <button type="button" class="close-modal" onclick="closeModal('settingsModal')">×</button>
     </div>
 
-    <!-- Theme Selector (Light / Dark / System) -->
+    <!-- Real Biometric Enrollment Section -->
+    <div style="margin-bottom:14px; padding:12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px;">
+      <strong style="font-size:13px; color:#1e40af;">👆 Fingerprint / Face Lock Enrollment</strong>
+      <p style="font-size:11.5px; color:#1e3a8a; margin:4px 0 8px;" id="bioStatusText">
+        Register your device fingerprint or face lock so login requires real biometric verification.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="submit-btn" onclick="enrollBiometricCredential()">🔐 Register Fingerprint / Face Lock</button>
+        <button type="button" class="btn-small" id="removeBioBtn" onclick="clearBiometricCredential()">✖ Remove</button>
+      </div>
+    </div>
+
     <div style="margin-bottom:14px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px;">
       <label>App Theme</label>
       <select id="settingsThemeSelect" onchange="changeAppTheme(this.value)">
@@ -948,7 +904,6 @@
       <button type="button" class="submit-btn" style="margin-top:8px;" onclick="saveProSettings()">💾 Save Customization</button>
     </div>
 
-    <!-- Refer & Earn -->
     <div style="margin-bottom:14px; padding:12px; background:#eff6ff; border-radius:14px; border:1px solid #bfdbfe;">
       <strong style="font-size:13px; color:#1e40af;">🎁 Refer & Earn 1 Month Free Pro</strong>
       <p style="font-size:11.5px; color:#1e3a8a; margin:4px 0 8px;">Share P tracker with 3 friends. When 3 friends join, you get 1 Month Pro FREE! (<span id="refCountText">0/3</span> joined)</p>
@@ -957,7 +912,6 @@
       </div>
     </div>
 
-    <!-- Backup & Export -->
     <div style="margin-bottom:14px;">
       <strong style="font-size:13px;">💾 Data Backup & Restore</strong>
       <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
@@ -966,12 +920,11 @@
       </div>
     </div>
 
-    <!-- Legal, Support & Account Deletion -->
     <div style="display:flex; flex-direction:column; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px;">
       <button type="button" class="btn-small" onclick="openModal('termsModal')">📜 Terms & Conditions & Plan Details</button>
       <a href="mailto:mhdashik471@gmail.com?subject=P%20tracker%20Support" class="btn-small" style="text-align:center; text-decoration:none;">📧 Help & Support (mhdashik471@gmail.com)</a>
-      <button type="button" class="btn-small" onclick="lockAppScreen()">🔒 Lock App Now</button>
-      <button type="button" class="del-btn" style="padding:8px;" onclick="deleteUserAccount()">🗑️ Delete My Account Permanently</button>
+      <button type="button" class="del-btn" style="padding:9px;" onclick="logoutWithLoading()">🚪 Log Out</button>
+      <button type="button" class="del-btn" style="padding:8px; background:#fef2f2;" onclick="deleteUserAccount()">🗑️ Delete My Account Permanently</button>
     </div>
   </div>
 </div>
@@ -1011,12 +964,12 @@
       <h3>📧 Reset Password</h3>
       <button type="button" class="close-modal" onclick="closeModal('forgotModal')">×</button>
     </div>
-    <p style="font-size:12.5px; color:#64748b;">We will send your username and password reset instructions to your registered Gmail: <strong id="forgotGmailText"></strong></p>
-    <button type="button" class="submit-btn" onclick="sendDemoResetEmail()">📩 Send Recovery Email</button>
+    <p style="font-size:12.5px; color:#64748b;">Registered Gmail: <strong id="forgotGmailText"></strong></p>
+    <button type="button" class="submit-btn" onclick="sendDemoResetEmail()">📩 Show Recovery Credentials</button>
   </div>
 </div>
 
-<!-- EDIT TRANSACTION MODAL (Pro ₹19 Membership Only) -->
+<!-- EDIT TRANSACTION MODAL -->
 <div class="modal-backdrop hidden" id="editModal">
   <div class="modal-box">
     <div class="modal-header">
@@ -1039,17 +992,14 @@
 </div>
 
 <script>
-  // =========================================================================
-  // P TRACKER — OWNER CONFIGURATION
-  // =========================================================================
   const OWNER_CONFIG = {
     appName: "P tracker",
     supportEmail: "mhdashik471@gmail.com",
     googleClientId: "113559402718-05b48kr74oh9bvgcaudq771scgf69qcs.apps.googleusercontent.com",
-    razorpayKeyId: "",           // Paste Razorpay Key ID once ready
-    verificationBackendUrl: "",  // Paste Google Apps Script Web App URL once ready
-    promoPro19: "ASK471",        // Unlocks ₹19 Pro Membership
-    promoBank49: "ASK256"        // Unlocks ₹49 Secondary Bank Account
+    razorpayKeyId: "",
+    verificationBackendUrl: "",
+    promoPro19: "ASK471",
+    promoBank49: "ASK256"
   };
 
   const STORAGE_KEY = "p_tracker_app_v2";
@@ -1073,9 +1023,7 @@
   let idleTimer = null;
   let catChartObj = null;
   let momChartObj = null;
-  let generatedOtp = "123456";
   let selectedCheckoutPlan = null;
-  let isReinstallOtpFlow = false;
   let googleTokenClient = null;
 
   let appState = {
@@ -1086,10 +1034,11 @@
     customName: "",
     customPhoto: "",
     customBg: "",
-    theme: "light", // 'light', 'dark', 'system'
+    theme: "light",
     username: "",
     password: "",
-    plan: "free", // Starts as 'free'; 7-day consecutive streak unlocks 7-day 'trial'
+    biometricCredentialId: "",
+    plan: "free",
     streakDays: [],
     streakTrialUnlocked: false,
     trialStart: null,
@@ -1105,6 +1054,20 @@
     verifiedPayments: []
   };
 
+  function bufToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let bin = "";
+    for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBuf(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
   function initGoogleIdentityClient() {
     if (!OWNER_CONFIG.googleClientId || !window.google || !google.accounts || !google.accounts.oauth2) return;
     try {
@@ -1113,7 +1076,7 @@
         scope: "https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive.appdata",
         callback: async (tokenResponse) => {
           if (tokenResponse && tokenResponse.access_token) {
-            showLoader("🔍 Fetching Google Account Profile...", 300);
+            showLoader("🔍 Connecting Google Account...", 350);
             try {
               const infoResp = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
                 headers: { Authorization: "Bearer " + tokenResponse.access_token }
@@ -1128,13 +1091,27 @@
               appState.googlePhoto = appState.googlePhoto || "https://ui-avatars.com/api/?name=PT&background=2563eb&color=fff&size=160&bold=true";
             }
             document.getElementById("loadingOverlay").classList.add("hidden");
-            startSignUpEmailOtpStep();
+            completeGoogleSignUpDirectly();
           } else {
             showCenterPopup("❌ Google Sign-In cancelled", "warn");
           }
         }
       });
     } catch (e) {}
+  }
+
+  function completeGoogleSignUpDirectly() {
+    if (appState.registered && appState.profiles && appState.profiles.length > 0) {
+      sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
+      saveState();
+      enterDashboard();
+      showCenterPopup("✅ Restored via Google Account!", "success");
+    } else {
+      appState.plan = "free";
+      saveState();
+      document.getElementById("authScreen").classList.add("hidden");
+      openSetupWizard(false);
+    }
   }
 
   function loadState() {
@@ -1249,7 +1226,6 @@
     return new Date(d.getTime() - tz * 60000).toISOString().split("T")[0];
   }
 
-  // --- AUTOMATIC RAZORPAY PAYMENT & SERVER VERIFICATION ---
   function startRazorpayPayment(planKey, amountPaise, descriptionText) {
     if (planKey === "bank49" || planKey === "combo") {
       if (getTotalBankCount() >= MAX_BANK_ACCOUNTS) {
@@ -1350,7 +1326,6 @@
     }
   }
 
-  // --- CENTERED ROUNDED DIALOG HELPER ---
   function openCenteredDialog({ icon = "🔐", title = "Confirm", message = "", showInput = false, inputType = "text", inputLabel = "", inputDefault = "", inputPlaceholder = "", okText = "Confirm", cancelText = "Cancel", hideCancel = false, onConfirm }) {
     document.getElementById("dialogIcon").innerText = icon;
     document.getElementById("dialogTitle").innerText = title;
@@ -1385,7 +1360,6 @@
     if (showInput) setTimeout(() => inpField.focus(), 100);
   }
 
-  // --- COUNT-UP BALANCE ANIMATION ---
   function animateCountUp(el, targetVal, duration = 600) {
     if (isBalanceHidden) {
       el.innerText = "₹•••••";
@@ -1405,7 +1379,6 @@
     requestAnimationFrame(step);
   }
 
-  // --- PASSWORD EYE TOGGLE ---
   function togglePassEye(inputId, btn) {
     const inp = document.getElementById(inputId);
     if (inp.type === "password") {
@@ -1417,15 +1390,12 @@
     }
   }
 
-  // --- SIGN UP (REAL GOOGLE OAUTH + OTP) / REGULAR LOGIN (NO OTP) ---
   function switchAuthTab(tab) {
     const isSignUp = (tab === "signup");
     document.getElementById("tabSignUpBtn").classList.toggle("active", isSignUp);
     document.getElementById("tabLoginBtn").classList.toggle("active", !isSignUp);
     document.getElementById("signUpBlock").classList.toggle("hidden", !isSignUp);
     document.getElementById("loginBlock").classList.toggle("hidden", isSignUp);
-    document.getElementById("otpVerifyBlock").classList.add("hidden");
-    document.getElementById("authTabsRow").classList.remove("hidden");
 
     if (!isSignUp && appState.registered) {
       document.getElementById("returningUserHeader").classList.remove("hidden");
@@ -1451,7 +1421,6 @@
 
   function proceedAfterTerms() {
     closeModal("firstSignUpTermsModal");
-    isReinstallOtpFlow = false;
 
     if (OWNER_CONFIG.googleClientId && window.google && google.accounts && google.accounts.oauth2) {
       if (!googleTokenClient) initGoogleIdentityClient();
@@ -1461,55 +1430,14 @@
       }
     }
 
-    // Fallback if opened directly from file:// before Google script loads
-    showLoader("🔐 Connecting to Google & Sending OTP...", 450, () => {
+    showLoader("🔐 Connecting to Google...", 400, () => {
       appState.email = appState.email || "user@gmail.com";
       appState.googleName = appState.googleName || "P tracker User";
       appState.googlePhoto = appState.googlePhoto || "https://ui-avatars.com/api/?name=P+tracker&background=2563eb&color=fff&size=160&bold=true";
-      startSignUpEmailOtpStep();
+      completeGoogleSignUpDirectly();
     });
   }
 
-  function startSignUpEmailOtpStep() {
-    generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-    document.getElementById("otpTargetEmail").innerText = appState.email || "user@gmail.com";
-    document.getElementById("demoOtpHint").innerText = generatedOtp;
-    document.getElementById("otpCodeInput").value = "";
-
-    document.getElementById("authTabsRow").classList.add("hidden");
-    document.getElementById("signUpBlock").classList.add("hidden");
-    document.getElementById("loginBlock").classList.add("hidden");
-    document.getElementById("otpVerifyBlock").classList.remove("hidden");
-    showCenterPopup(`📧 OTP sent to ${appState.email}`, "info");
-  }
-
-  function cancelOtpStep() {
-    switchAuthTab("signup");
-  }
-
-  document.getElementById("otpForm").addEventListener("submit", function(e) {
-    e.preventDefault();
-    const entered = document.getElementById("otpCodeInput").value.trim();
-    if (entered === generatedOtp) {
-      showLoader("✅ Verifying Email OTP...", 350, () => {
-        document.getElementById("authScreen").classList.add("hidden");
-        if (isReinstallOtpFlow && appState.registered) {
-          isReinstallOtpFlow = false;
-          sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
-          enterDashboard();
-          showCenterPopup("✅ Account Restored via Google OTP!", "success");
-        } else {
-          appState.plan = "free";
-          saveState();
-          openSetupWizard(false);
-        }
-      });
-    } else {
-      showCenterPopup("❌ Invalid OTP. Please check the code shown above.", "error");
-    }
-  });
-
-  // Regular Login (Username & Password ONLY — NO OTP needed)
   document.getElementById("unlockForm").addEventListener("submit", function(e) {
     e.preventDefault();
     if (!appState.registered) {
@@ -1522,7 +1450,7 @@
     if (u === appState.username && p === appState.password) {
       document.getElementById("unlockPassword").value = "";
       sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
-      showLoader("🔓 Unlocking P tracker...", 300, () => {
+      showLoader("🔓 Unlocking P tracker...", 350, () => {
         enterDashboard();
         showCenterPopup("🔓 Welcome back!", "success");
       });
@@ -1531,41 +1459,143 @@
     }
   });
 
-  function triggerBiometricUnlock() {
+  // --- REAL BIOMETRIC ENROLLMENT & VERIFICATION (WebAuthn) ---
+  async function enrollBiometricCredential() {
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      showCenterPopup("⚠️ Biometric / Passkey is not supported on this browser or origin.", "warn");
+      return;
+    }
+    try {
+      showLoader("👆 Scan Fingerprint or Face Lock to register...", 200);
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const userId = new Uint8Array(16);
+      crypto.getRandomValues(userId);
+
+      const rpId = window.location.hostname || "localhost";
+      const credential = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: OWNER_CONFIG.appName, id: rpId },
+          user: {
+            id: userId,
+            name: appState.email || appState.username || "user@ptracker.local",
+            displayName: appState.customName || appState.googleName || appState.username || "P tracker User"
+          },
+          pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required"
+          },
+          timeout: 60000
+        }
+      });
+
+      document.getElementById("loadingOverlay").classList.add("hidden");
+      if (credential && credential.rawId) {
+        appState.biometricCredentialId = bufToBase64(credential.rawId);
+        saveState();
+        updateBiometricUI();
+        showCenterPopup("✅ Fingerprint / Face Lock Registered!", "success");
+      }
+    } catch (err) {
+      document.getElementById("loadingOverlay").classList.add("hidden");
+      showCenterPopup("❌ Biometric registration cancelled or failed", "error");
+    }
+  }
+
+  function clearBiometricCredential() {
+    appState.biometricCredentialId = "";
+    saveState();
+    updateBiometricUI();
+    showCenterPopup("🗑️ Biometric lock removed", "info");
+  }
+
+  function updateBiometricUI() {
+    const statusEl = document.getElementById("bioStatusText");
+    const remBtn = document.getElementById("removeBioBtn");
+    if (!statusEl) return;
+    if (appState.biometricCredentialId) {
+      statusEl.innerText = "✅ Fingerprint / Face Lock is enrolled on this device. Real biometric scan is required to unlock.";
+      if (remBtn) remBtn.classList.remove("hidden");
+    } else {
+      statusEl.innerText = "⚠️ No fingerprint or face lock registered yet. Tap 'Register Fingerprint / Face Lock' first.";
+      if (remBtn) remBtn.classList.add("hidden");
+    }
+  }
+
+  async function triggerBiometricUnlock() {
     if (!appState.registered) {
       showCenterPopup("⚠️ Please Sign Up first!", "warn");
       switchAuthTab("signup");
       return;
     }
-    sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
-    showLoader("👆 Verifying Fingerprint / Face Lock...", 400, () => {
-      enterDashboard();
-      showCenterPopup("✅ Biometric Verified!", "success");
-    });
+    if (!appState.biometricCredentialId) {
+      showCenterPopup("⚠️ Register your Fingerprint / Face Lock in Settings first, or login with Username & Password.", "warn");
+      return;
+    }
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      showCenterPopup("⚠️ Biometric hardware not available. Use Username & Password.", "warn");
+      return;
+    }
+
+    try {
+      showLoader("👆 Waiting for Fingerprint / Face Lock match...", 200);
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const rpId = window.location.hostname || "localhost";
+
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          rpId,
+          allowCredentials: [{
+            id: base64ToBuf(appState.biometricCredentialId),
+            type: "public-key"
+          }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+
+      document.getElementById("loadingOverlay").classList.add("hidden");
+      if (assertion) {
+        sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
+        enterDashboard();
+        showCenterPopup("✅ Biometric Matched! Unlocked.", "success");
+      }
+    } catch (err) {
+      document.getElementById("loadingOverlay").classList.add("hidden");
+      showCenterPopup("❌ Biometric did not match or was cancelled", "error");
+    }
   }
 
-  // --- 10-MINUTE AUTO-LOCK & MANUAL LOCK ---
+  // --- LOGOUT WITH LOADING & CLOSING SETTINGS ---
   function resetIdleTimer() {
     clearTimeout(idleTimer);
     if (!document.getElementById("appDashboard").classList.contains("hidden")) {
       idleTimer = setTimeout(() => {
-        lockAppScreen();
-        showCenterPopup("🔒 Locked due to 10 mins inactivity", "warn");
+        logoutWithLoading("🔒 Auto-locked after 10 mins inactivity...");
       }, 10 * 60 * 1000);
     }
   }
   ["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, resetIdleTimer));
 
-  function lockAppScreen() {
-    sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
-    document.getElementById("appDashboard").classList.add("hidden");
-    document.getElementById("setupWizardScreen").classList.add("hidden");
-    document.getElementById("dueAlertsStack").classList.add("hidden");
-    document.getElementById("authScreen").classList.remove("hidden");
-    switchAuthTab("login");
+  function logoutWithLoading(loaderMsg = "🚪 Logging out...") {
+    closeModal("settingsModal");
+    closeModal("termsModal");
+    closeModal("plansModal");
+    showLoader(loaderMsg, 450, () => {
+      sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+      document.getElementById("appDashboard").classList.add("hidden");
+      document.getElementById("setupWizardScreen").classList.add("hidden");
+      document.getElementById("dueAlertsStack").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      switchAuthTab("login");
+      showCenterPopup("👋 Logged out safely", "info");
+    });
   }
 
-  // --- PRIMARY & SECONDARY ACCOUNT SETUP ---
   function getTotalBankCount() {
     return appState.profiles.filter(p => p.hasBank).length;
   }
@@ -1665,7 +1695,7 @@
       openCenteredDialog({
         icon: "🔑",
         title: "Confirm Login Credentials",
-        message: `Saving your login credentials:\n\nUsername: ${uname}\nPassword: ${upass}\n\n⚠️ Please remember your Username and Password — you will need them if you manually lock P tracker!`,
+        message: `Saving your login credentials:\n\nUsername: ${uname}\nPassword: ${upass}\n\n⚠️ Please remember your Username and Password — you will need them if you log out!`,
         okText: "OK, Save & Open",
         onConfirm: () => {
           appState.profiles.push(newProfile);
@@ -1692,10 +1722,9 @@
 
   function sendDemoResetEmail() {
     closeModal("forgotModal");
-    showCenterPopup(`📩 Sent! (Login: ${appState.username} / ${appState.password})`, "info");
+    showCenterPopup(`📩 Login: ${appState.username} / ${appState.password}`, "info");
   }
 
-  // --- DASHBOARD RENDERING ---
   function getActiveProfile() {
     return appState.profiles.find(p => p.id === appState.activeProfileId) || appState.profiles[0];
   }
@@ -2178,7 +2207,6 @@
     showCenterPopup("✅ Transaction Saved!", "success");
   });
 
-  // --- ALL OVERDUE LOAN ALERTS AT TOP + EDIT REMINDER DATE ---
   function getAllPendingLoansAcrossProfiles() {
     const ledger = {};
     appState.transactions.forEach(t => {
@@ -2336,7 +2364,6 @@
     row.querySelector(".f-notes").value = "Settlement";
   }
 
-  // --- MONTHLY OVERVIEW, CHARTS & HISTORY ---
   function toggleMoreSection() {
     isMoreOpen = !isMoreOpen;
     document.getElementById("moreContent").classList.toggle("hidden", !isMoreOpen);
@@ -2586,7 +2613,6 @@
     });
   }
 
-  // --- PDF & EXCEL ---
   function exportUniversalPDF() {
     if (!window.jspdf) { showCenterPopup("PDF library loading...", "warn"); return; }
     const prof = getActiveProfile();
@@ -2621,7 +2647,6 @@
     showCenterPopup("📊 Excel CSV Downloaded!", "success");
   }
 
-  // --- UPGRADE PLANS ---
   function openPlansModal() {
     backToPlanList();
     openModal("plansModal");
@@ -2682,13 +2707,13 @@
     }
   });
 
-  // --- SETTINGS & LEGAL ---
   function openSettingsModal() {
     document.getElementById("setDisplayName").value = appState.customName || appState.googleName;
     document.getElementById("setHighlightCat").value = appState.highlightCategory || "";
     document.getElementById("setBudgetLimit").value = appState.budgetLimit || "";
     document.getElementById("setDailyReminder").value = appState.dailyReminder || "off";
     document.getElementById("refCountText").innerText = `${appState.referrals}/3`;
+    updateBiometricUI();
     applySavedTheme();
     openModal("settingsModal");
   }
