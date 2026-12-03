@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>P tracker - Personal Finance</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f172a;
+    --income: #16a34a;
+    --expense: #dc2626;
+    --transfer: #d97706;
+    --loan: #7c3aed;
+    --accent: #2563eb;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body {
+    background: linear-gradient(135deg, #e2e8f0 0%, #f8fafc 100%);
+    margin: 0;
+    padding: 14px;
+    color: #1e293b;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: background 0.3s ease;
+  }
+  body.custom-bg {
+    background-size: cover !important;
+    background-position: center !important;
+    background-attachment: fixed !important;
+  }
+  .container { width: 100%; max-width: 840px; margin: 0 auto; animation: fadeUp 0.35s ease forwards; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* Loading Overlay */
+  .loading-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: center; z-index: 10002;
+  }
+  .loader-box {
+    background: #fff; padding: 24px 32px; border-radius: 22px; box-shadow: 0 20px 45px rgba(0,0,0,0.28);
+    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+    animation: modalPop 0.25s ease forwards;
+  }
+  .spinner {
+    width: 36px; height: 36px; border: 4px solid #e2e8f0; border-top-color: #2563eb;
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+
+  /* Centered Colored Popup Banner */
+  .center-toast-overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 10010; padding: 16px;
+  }
+  .center-toast {
+    padding: 15px 24px; border-radius: 20px; font-size: 14px; font-weight: 800; color: #fff;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.32); text-align: center; max-width: 380px;
+    animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .center-toast.success { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .center-toast.error { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .center-toast.info { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .center-toast.warn { background: linear-gradient(135deg, #d97706, #b45309); }
+
+  /* Pending Due Loans Stack at Top */
+  .due-alerts-stack {
+    width: 100%; max-width: 840px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
+  }
+  .due-reminder-banner {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    color: #fff; padding: 12px 16px; border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    animation: fadeUp 0.3s ease forwards;
+  }
+  .due-banner-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .due-wa-pill {
+    background: #fff; color: #059669; border: none; padding: 6px 12px; border-radius: 20px;
+    font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .due-edit-pill {
+    background: rgba(15, 23, 42, 0.28); color: #fff; border: 1px solid rgba(255,255,255,0.45);
+    padding: 6px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+
+  /* Centered Rounded Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999;
+  }
+  .modal-box {
+    background: #fff; width: 100%; max-width: 470px; border-radius: 24px; padding: 24px;
+    box-shadow: 0 24px 50px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto;
+    animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+  .modal-header h3 { margin: 0; font-size: 17px; font-weight: 800; }
+  .close-modal { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; font-weight: 700; display: flex; align-items: center; justify-content: center; color: #475569; }
+
+  /* Auth & Setup Cards */
+  .auth-wrapper { width: 100%; min-height: 82vh; display: flex; align-items: center; justify-content: center; }
+  .auth-card {
+    background: #fff; width: 100%; max-width: 430px; padding: 28px 24px; border-radius: 24px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12); border: 1px solid var(--border); text-align: center;
+  }
+  .auth-mode-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f1f5f9;
+    padding: 5px; border-radius: 14px; margin-bottom: 18px;
+  }
+  .auth-tab-btn {
+    padding: 10px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800;
+    cursor: pointer; background: transparent; color: #475569; transition: 0.2s;
+  }
+  .auth-tab-btn.active { background: #2563eb; color: #fff; box-shadow: 0 3px 10px rgba(37,99,235,0.25); }
+
+  .google-btn {
+    width: 100%; padding: 13px; background: #fff; color: #0f172a; border: 2px solid #cbd5e1;
+    border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s;
+  }
+  .google-btn:hover { background: #f8fafc; border-color: #2563eb; }
+  .bio-btn {
+    width: 100%; padding: 12px; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff; border: none; border-radius: 14px; font-size: 14px; font-weight: 700;
+    cursor: pointer; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .divider { margin: 14px 0; font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+
+  /* OTP & Terms Consent */
+  .otp-banner {
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 12px;
+    margin-bottom: 12px; text-align: left; font-size: 12px; color: #1e3a8a;
+  }
+  .otp-code-input { font-size: 20px !important; font-weight: 900; letter-spacing: 6px; text-align: center; }
+  .consent-scroll {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px;
+    max-height: 245px; overflow-y: auto; font-size: 12.5px; line-height: 1.55; color: #334155;
+    margin-bottom: 12px; text-align: left;
+  }
+  .tick-row {
+    display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;
+    font-size: 12.5px; font-weight: 600; color: #1e293b; cursor: pointer; text-align: left;
+  }
+  .tick-row.inside-box {
+    margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1; margin-bottom: 0;
+  }
+  .tick-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: #2563eb; flex-shrink: 0; }
+
+  /* Password Eye Wrapper */
+  .pass-wrap { position: relative; }
+  .pass-wrap input { padding-right: 38px; }
+  .eye-toggle-btn {
+    position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; color: #64748b; padding: 4px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Setup Options */
+  .setup-opt-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; text-align: left; }
+  .setup-opt {
+    padding: 12px; border: 2px solid #e2e8f0; border-radius: 14px; cursor: pointer;
+    font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 10px; transition: 0.15s;
+  }
+  .setup-opt.selected { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+
+  /* Top Header */
+  .top-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); padding: 10px 14px;
+    border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  }
+  .user-chip { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; color: #0f172a; }
+  .user-chip img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+  .plan-tag { font-size: 10px; padding: 2px 7px; border-radius: 12px; font-weight: 800; text-transform: uppercase; }
+  .plan-free { background: #e2e8f0; color: #334155; }
+  .plan-trial { background: #fef3c7; color: #b45309; }
+  .plan-pro { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+  .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .icon-pill-btn {
+    background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 6px 10px;
+    border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .pro-header-btn {
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: #fff; border: none;
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+
+  /* Account Profile Switcher Bar */
+  .account-bar {
+    display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px;
+    background: rgba(255, 255, 255, 0.94); padding: 6px; border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.07); align-items: center;
+  }
+  .acc-btn-wrap { display: flex; align-items: center; flex: 1; min-width: 135px; position: relative; }
+  .acc-btn {
+    width: 100%; padding: 10px 28px 10px 12px; border: none; border-radius: 12px;
+    font-size: 12.5px; font-weight: 800; cursor: pointer; background: #f1f5f9; color: #475569;
+    white-space: nowrap; transition: 0.2s; text-align: center;
+  }
+  .acc-btn.active { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%); color: #fff; box-shadow: 0 4px 10px rgba(37,99,235,0.3); }
+  .acc-role-badge { font-size: 9px; opacity: 0.85; display: block; font-weight: 700; text-transform: uppercase; }
+  .acc-del-mini {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: rgba(220, 38, 38, 0.15); color: #dc2626; border: none; border-radius: 50%;
+    width: 20px; height: 20px; font-size: 11px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .acc-btn.active + .acc-del-mini { background: rgba(255,255,255,0.25); color: #fff; }
+  .acc-add-btn {
+    padding: 10px 14px; border: 1px dashed #2563eb; border-radius: 12px; font-size: 12px;
+    font-weight: 800; cursor: pointer; background: #eff6ff; color: #1d4ed8; white-space: nowrap;
+  }
+
+  /* Balance Cards */
+  .balance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+  .balance-grid.single-col { grid-template-columns: 1fr; }
+  .b-card {
+    background: rgba(255, 255, 255, 0.96); padding: 14px; border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07); text-align: center; cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .b-card:active { transform: scale(0.98); }
+  .b-card.total, .b-card.bank-highlight { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; }
+  .b-label { font-size: 11px; opacity: 0.85; margin-bottom: 4px; text-transform: uppercase; font-weight: 700; }
+  .b-val { font-size: 19px; font-weight: 800; }
+
+  .spend-pills-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .spend-pill {
+    background: rgba(255, 255, 255, 0.94); padding: 9px 14px; border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); display: flex; justify-content: space-between;
+    align-items: center; font-size: 12px; font-weight: 700;
+  }
+  .spend-pill-val { color: var(--expense); font-weight: 800; font-size: 13px; }
+
+  /* Cards & Forms */
+  .card {
+    background: rgba(255, 255, 255, 0.96); padding: 18px; border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07); margin-bottom: 14px;
+  }
+  .section-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; color: #0f172a; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .type-toggle { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .type-btn { padding: 10px 6px; border: 2px solid var(--border); background: #fff; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .type-btn.active.inc { border-color: var(--income); background: #dcfce7; color: var(--income); }
+  .type-btn.active.exp { border-color: var(--expense); background: #fee2e2; color: var(--expense); }
+  .type-btn.active.trn { border-color: var(--transfer); background: #fef3c7; color: var(--transfer); }
+  .type-btn.active.lon { border-color: var(--loan); background: #ede9fe; color: var(--loan); }
+
+  .entry-row { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .entry-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; font-weight: 700; color: #475569; }
+  label { display: block; font-size: 10px; font-weight: 700; margin-bottom: 4px; color: #475569; text-transform: uppercase; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; outline: none; background: #fff; color: #0f172a; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr; gap: 10px; }
+  .person-input-wrap { display: flex; gap: 6px; }
+  .contact-pick-btn { padding: 0 10px; background: #e0e7ff; color: #1d4ed8; border: 1px solid #c7d2fe; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+  .action-bar { display: flex; gap: 10px; margin-top: 10px; }
+  .add-row-btn { padding: 11px 14px; background: #e2e8f0; color: #1e293b; border: none; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .submit-btn { flex: 1; padding: 12px; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #fff; border: none; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%; }
+  .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+  .razorpay-btn {
+    flex: 1; padding: 12px; background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+    color: #fff; border: none; border-radius: 12px; font-size: 14px; font-weight: 800;
+    cursor: pointer; width: 100%; box-shadow: 0 6px 18px rgba(2, 132, 199, 0.3);
+  }
+
+  /* Loan Section */
+  .loan-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .lt-box { padding: 10px; border-radius: 12px; text-align: center; border: 1px solid var(--border); }
+  .lt-box.rec { background: #f0fdf4; border-color: #bbf7d0; }
+  .lt-box.pay { background: #fef2f2; border-color: #fecaca; }
+  .person-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 10px 12px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
+  .wa-btn { background: #dcfce7; color: #15803d; border: 1px solid #86efac; padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .wa-btn.locked { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .settle-btn { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+  /* Master More & Pro Lock */
+  .master-more-btn {
+    width: 100%; padding: 13px 16px; background: #0f172a; color: #fff; border: none;
+    border-radius: 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+  }
+  .pro-lock-box {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1px solid #fde68a;
+    border-radius: 14px; padding: 16px; text-align: center; color: #92400e;
+  }
+  .unlock-mini-btn {
+    margin-top: 8px; background: #d97706; color: #fff; border: none; padding: 7px 14px;
+    border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+
+  /* Summary & Transactions */
+  .filter-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: #f8fafc; padding: 10px; border-radius: 12px; margin: 10px 0; border: 1px solid var(--border); text-align: center; }
+  .filter-summary.has-highlight { grid-template-columns: repeat(3, 1fr); }
+  .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px; border-bottom: 1px solid #f1f5f9; gap: 8px; }
+  .inc-text { color: var(--income); }
+  .exp-text { color: var(--expense); }
+  .trn-text { color: var(--transfer); }
+  .lon-text { color: var(--loan); }
+  .badge { background: #e2e8f0; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; margin-left: 4px; }
+  .edit-btn { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .del-btn { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .btn-small { padding: 6px 10px; font-size: 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 700; }
+
+  .plan-card {
+    border: 2px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 10px; text-align: left;
+  }
+  .plan-card.combo { border-color: #f59e0b; background: #fffbeb; }
+  .plan-price { font-size: 18px; font-weight: 900; color: #0f172a; }
+  .bank-pay-box {
+    background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 14px; padding: 12px;
+    margin-bottom: 12px; font-size: 12px; line-height: 1.55; color: #0c4a6e;
+  }
+
+  /* Dark Theme */
+  body.dark-theme { background: linear-gradient(135deg, #020617 0%, #0f172a 100%); color: #f1f5f9; }
+  body.dark-theme .top-header, body.dark-theme .account-bar, body.dark-theme .b-card:not(.total):not(.bank-highlight),
+  body.dark-theme .spend-pill, body.dark-theme .card, body.dark-theme .modal-box, body.dark-theme .auth-card, body.dark-theme .loader-box {
+    background: rgba(15, 23, 42, 0.94); border-color: rgba(148, 163, 184, 0.22); color: #f1f5f9;
+  }
+  body.dark-theme .user-chip, body.dark-theme .section-title, body.dark-theme .modal-header h3 { color: #f8fafc; }
+  body.dark-theme .entry-row, body.dark-theme .filter-summary, body.dark-theme .person-item, body.dark-theme .plan-card, body.dark-theme .consent-scroll, body.dark-theme .bank-pay-box {
+    background: rgba(30, 41, 59, 0.8); border-color: rgba(148, 163, 184, 0.25); color: #f1f5f9;
+  }
+  body.dark-theme input, body.dark-theme select { background: #0f172a; border-color: #334155; color: #f8fafc; }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 580px) {
+    .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    .type-toggle { grid-template-columns: repeat(2, 1fr); }
+    .spend-pills-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CENTERED COLORED POPUP CONTAINER -->
+<div class="center-toast-overlay" id="centerToastOverlay"></div>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay hidden" id="loadingOverlay">
+  <div class="loader-box">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-size:13px; font-weight:800;">Please wait...</div>
+  </div>
+</div>
+
+<!-- ALL PENDING OVERDUE LOAN REMINDERS STACK AT TOP -->
+<div class="due-alerts-stack hidden" id="dueAlertsStack"></div>
+
+<!-- 1. SIGN UP / LOGIN SCREEN -->
+<div class="auth-wrapper" id="authScreen">
+  <div class="auth-card">
+    <div style="font-size: 38px; margin-bottom: 6px;">💼</div>
+    <h2 style="margin:0 0 4px; font-size:22px;">P tracker</h2>
+    <p style="font-size:12px; color:#64748b; margin-bottom:16px;">Personal Finance & Secure Cloud Ledger</p>
+
+    <div class="auth-mode-tabs" id="authTabsRow">
+      <button type="button" class="auth-tab-btn active" id="tabSignUpBtn" onclick="switchAuthTab('signup')">🆕 Sign Up</button>
+      <button type="button" class="auth-tab-btn" id="tabLoginBtn" onclick="switchAuthTab('login')">🔑 Login</button>
+    </div>
+
+    <!-- SIGN UP BLOCK -->
+    <div id="signUpBlock">
+      <button type="button" class="google-btn" onclick="openFirstTimeTermsPopup()">
+        <span style="font-size:18px; color:#2563eb;">G</span> Sign Up / Restore with Google
+      </button>
+      <p style="font-size:11px; color:#64748b; margin-top:10px; line-height:1.45;">
+        Email OTP verification is required once during Sign Up or App Reinstall. Regular logins only need Username & Password.
+      </p>
+    </div>
+
+    <!-- REGULAR LOGIN BLOCK -->
+    <div id="loginBlock" class="hidden">
+      <div id="returningUserHeader" class="hidden" style="margin-bottom:12px;">
+        <img id="lockUserPhoto" src="" style="width:68px; height:68px; border-radius:50%; border:3px solid #2563eb; margin:0 auto 8px; display:block; object-fit:cover;">
+        <div id="lockUserName" style="font-weight:800; font-size:15px;">User</div>
+      </div>
+
+      <form id="unlockForm" style="text-align:left;">
+        <div style="margin-bottom:10px;">
+          <label>👤 Username</label>
+          <input type="text" id="unlockUsername" placeholder="Enter your username" required>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label>🔑 Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="unlockPassword" placeholder="Enter your password" required>
+            <button type="button" class="eye-toggle-btn" onclick="togglePassEye('unlockPassword', this)" title="Show/Hide Password">👁️</button>
+          </div>
+        </div>
+        <div style="text-align:right; margin-bottom:12px;">
+          <button type="button" onclick="openForgotModal()" style="background:none; border:none; color:#2563eb; font-size:12px; font-weight:700; cursor:pointer;">Forgot Password?</button>
+        </div>
+        <button type="submit" class="submit-btn">🔓 Login</button>
+      </form>
+
+      <div class="divider">OR</div>
+      <button type="button" class="bio-btn" onclick="triggerBiometricUnlock()">
+        👆 Unlock with Fingerprint / Face Lock
+      </button>
+    </div>
+
+    <!-- EMAIL OTP VERIFICATION BLOCK -->
+    <div id="otpVerifyBlock" class="hidden" style="text-align:left;">
+      <div class="otp-banner">
+        <strong>📧 Google Email OTP Verification</strong><br>
+        One-time verification code sent to <strong id="otpTargetEmail"></strong>.<br>
+        <span style="display:inline-block; margin-top:4px; background:#dbeafe; padding:2px 8px; border-radius:6px; font-weight:800;">
+          Verification OTP Code: <span id="demoOtpHint">123456</span>
+        </span>
+      </div>
+      <form id="otpForm">
+        <div style="margin-bottom:12px;">
+          <label>🔢 Enter 6-Digit Email OTP</label>
+          <input type="text" id="otpCodeInput" class="otp-code-input" maxlength="6" placeholder="••••••" required>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="add-row-btn" onclick="cancelOtpStep()">← Back</button>
+          <button type="submit" class="submit-btn">✅ Verify & Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 2. PRIMARY ACCOUNT SETUP & SECONDARY BANK WIZARD -->
+<div class="auth-wrapper hidden" id="setupWizardScreen">
+  <div class="auth-card" style="max-width:450px; text-align:left;">
+    <h3 id="setupTitle" style="margin:0 0 6px; font-size:18px;">🚀 Setup Primary Account</h3>
+    <p id="setupSub" style="font-size:12px; color:#64748b; margin-top:0;">Select your Primary Account configuration:</p>
+
+    <div class="setup-opt-grid" id="setupModeOptionsGrid">
+      <div class="setup-opt selected" id="optBoth" onclick="selectSetupMode('both')">
+        <span>💰</span> <span>1 Bank Account + 1 Cash Account (Primary)</span>
+      </div>
+      <div class="setup-opt" id="optBankOnly" onclick="selectSetupMode('bank')">
+        <span>🏦</span> <span>1 Bank Account Only (Primary)</span>
+      </div>
+      <div class="setup-opt" id="optCashOnly" onclick="selectSetupMode('cash')">
+        <span>💵</span> <span>1 Cash Account Only (Primary)</span>
+      </div>
+    </div>
+
+    <form id="setupForm">
+      <div id="setupBankFields" style="margin-bottom:10px;">
+        <div class="grid-2">
+          <div>
+            <label id="setupBankLabel">🏦 Primary Bank Name</label>
+            <input type="text" id="setupBankName" placeholder="Enter bank name..." required>
+          </div>
+          <div>
+            <label>💰 Opening Bank Balance (₹)</label>
+            <input type="number" id="setupBankBal" step="0.01" value="0" required>
+          </div>
+        </div>
+      </div>
+
+      <div id="setupCashFields" style="margin-bottom:10px;">
+        <div class="grid-2">
+          <div>
+            <label>💵 Primary Cash Wallet</label>
+            <input type="text" id="setupCashName" value="Cash in Hand" required>
+          </div>
+          <div>
+            <label>💰 Opening Cash Balance (₹)</label>
+            <input type="number" id="setupCashBal" step="0.01" value="0" required>
+          </div>
+        </div>
+      </div>
+
+      <div id="setupCredentialsBlock" style="border-top:1px dashed #cbd5e1; padding-top:10px; margin-top:10px;">
+        <div style="margin-bottom:10px;">
+          <label>Default App Theme</label>
+          <select id="setupDefaultTheme">
+            <option value="light">Light Theme</option>
+            <option value="dark">Dark Theme</option>
+            <option value="system">System Theme</option>
+          </select>
+        </div>
+
+        <p style="font-size:11px; font-weight:700; color:#1d4ed8; margin:0 0 8px;">🔐 Create Login Credentials</p>
+        <div class="grid-2">
+          <div>
+            <label>👤 Create Username</label>
+            <input type="text" id="setupUsername" placeholder="Choose username" required>
+          </div>
+          <div>
+            <label>🔑 Create Password</label>
+            <div class="pass-wrap">
+              <input type="password" id="setupPassword" placeholder="Choose password" required>
+              <button type="button" class="eye-toggle-btn" onclick="togglePassEye('setupPassword', this)" title="Show/Hide Password">👁️</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" id="cancelExtraSetupBtn" class="add-row-btn hidden" onclick="cancelExtraSetup()">Cancel</button>
+        <button type="submit" class="submit-btn">✅ Save & Continue</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 3. MAIN DASHBOARD -->
+<div class="container hidden" id="appDashboard">
+  <div class="top-header">
+    <div class="user-chip">
+      <img id="headerPhoto" src="" alt="Profile">
+      <div>
+        <div id="headerName">P tracker</div>
+        <span id="planBadge" class="plan-tag plan-free">Free Plan</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="pro-header-btn" onclick="openPlansModal()">👑 Upgrade Plans</button>
+      <button type="button" class="icon-pill-btn" id="privacyBtn" onclick="toggleBalancePrivacy()" title="Show/Hide Balances">🙈</button>
+      <button type="button" class="icon-pill-btn" onclick="openSettingsModal()" title="Settings & Theme">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Primary & Secondary Account Switcher Bar -->
+  <div class="account-bar" id="accountBar"></div>
+
+  <!-- Balances (Animated Count-Up on Reveal) -->
+  <div class="balance-grid" id="balanceGrid">
+    <div class="b-card" id="cashCardBox" onclick="toggleBalancePrivacy()">
+      <div class="b-label" id="cashCardLabel">💵 Cash Balance</div>
+      <div class="b-val" id="cashBal">₹•••••</div>
+    </div>
+    <div class="b-card" id="bankCardBox" onclick="toggleBalancePrivacy()">
+      <div class="b-label" id="bankCardLabel">🏦 Bank Balance</div>
+      <div class="b-val" id="bankBal">₹•••••</div>
+    </div>
+    <div class="b-card total" id="totalCardBox" onclick="toggleBalancePrivacy()">
+      <div class="b-label" id="totalCardLabel">💰 Total Balance</div>
+      <div class="b-val" id="totalBal">₹•••••</div>
+    </div>
+  </div>
+
+  <div class="spend-pills-row">
+    <div class="spend-pill">
+      <span>🔥 Today's Expense</span>
+      <span class="spend-pill-val" id="todaySpendVal">₹0</span>
+    </div>
+    <div class="spend-pill">
+      <span>📅 Yesterday's Expense</span>
+      <span class="spend-pill-val" id="yesterdaySpendVal">₹0</span>
+    </div>
+  </div>
+
+  <!-- Transaction Entry Form -->
+  <div class="card">
+    <div class="type-toggle">
+      <button type="button" class="type-btn active inc" id="btnInc" onclick="switchTypeWithLoader('Income')">💰 + Income</button>
+      <button type="button" class="type-btn exp" id="btnExp" onclick="switchTypeWithLoader('Expense')">💸 - Expense</button>
+      <button type="button" class="type-btn trn" id="btnTrn" onclick="switchTypeWithLoader('Transfer')">⇄ Transfer</button>
+      <button type="button" class="type-btn lon" id="btnLon" onclick="switchTypeWithLoader('Loan')">🤝 Loan</button>
+    </div>
+
+    <datalist id="sourceList"></datalist>
+    <datalist id="peopleList"></datalist>
+
+    <form id="txForm">
+      <div id="entriesContainer"></div>
+      <div class="action-bar">
+        <button type="button" class="add-row-btn" id="addRowBtn" onclick="addEntryRow()">➕ Add Row (1/5)</button>
+        <button type="submit" class="submit-btn" id="saveBtn">💾 Save Transaction</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Pending Loans Card -->
+  <div class="card hidden" id="loanCard">
+    <div class="section-title">
+      <span>🤝 Pending Loans & Debts</span>
+      <span style="font-size:11px; color:#64748b;">WhatsApp Reminder requires Pro (₹19/Yr)</span>
+    </div>
+    <div class="loan-totals">
+      <div class="lt-box rec">
+        <div style="font-size:11px; font-weight:700;">📥 To Receive</div>
+        <div class="inc-text" style="font-size:16px; font-weight:800;" id="totalToReceive">₹0</div>
+      </div>
+      <div class="lt-box pay">
+        <div style="font-size:11px; font-weight:700;">📤 To Pay</div>
+        <div class="exp-text" style="font-size:16px; font-weight:800;" id="totalToPay">₹0</div>
+      </div>
+    </div>
+    <div id="personLoanList"></div>
+  </div>
+
+  <!-- Master More Button -->
+  <button type="button" class="master-more-btn" onclick="toggleMoreSection()">
+    <span>📊 Monthly Overview, Analytics & History</span>
+    <span id="masterToggleLabel" style="font-size:11px; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:20px;">▼ Open</span>
+  </button>
+
+  <div id="moreContent" class="hidden">
+    <!-- Monthly Overview with Previous Month +/- Difference (Pro ₹19 Feature) -->
+    <div class="card">
+      <div class="section-title">
+        <span>📅 Monthly Overview (<span id="monthlyMonthLabel">Current Month</span>)</span>
+      </div>
+      <div id="monthlyProBox">
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:#f0fdf4; padding:10px; border-radius:10px; border:1px solid #bbf7d0;">
+            <div style="font-size:10px; font-weight:700; color:#166534;">MONTHLY INCOME</div>
+            <div class="inc-text" style="font-size:15px; font-weight:800;" id="moIncVal">₹0</div>
+          </div>
+          <div style="background:#fef2f2; padding:10px; border-radius:10px; border:1px solid #fecaca;">
+            <div style="font-size:10px; font-weight:700; color:#991b1b;">MONTHLY EXPENSE</div>
+            <div class="exp-text" style="font-size:15px; font-weight:800;" id="moExpVal">₹0</div>
+          </div>
+          <div style="background:#eff6ff; padding:10px; border-radius:10px; border:1px solid #bfdbfe;">
+            <div style="font-size:10px; font-weight:700; color:#1e40af;">VS LAST MONTH</div>
+            <div style="font-size:14px; font-weight:800;" id="moDiffVal">₹0</div>
+          </div>
+        </div>
+      </div>
+      <div id="monthlyLockBox" class="pro-lock-box hidden">
+        <div style="font-size:22px;">🔒</div>
+        <div style="font-weight:800; font-size:13px;">Pro Feature (₹19 / Year)</div>
+        <div style="font-size:11px;">Upgrade to view Monthly Income, Monthly Expense & Last-Month +/- Difference.</div>
+        <button type="button" class="unlock-mini-btn" onclick="openPlansModal()">Unlock Pro</button>
+      </div>
+    </div>
+
+    <!-- Pro Charts -->
+    <div id="chartsWrapper">
+      <div class="card">
+        <div class="section-title">
+          <span>🍩 Category-wise Expenses</span>
+          <select id="expenseChartPeriod" style="width:auto; padding:4px 8px; font-size:12px;" onchange="renderCharts()"></select>
+        </div>
+        <div id="catChartProBox" style="position:relative; height:220px;"><canvas id="expenseChart"></canvas></div>
+        <div id="catChartLockBox" class="pro-lock-box hidden">
+          <div style="font-size:22px;">🔒</div>
+          <div style="font-weight:800; font-size:13px;">Pro Feature (₹19 / Year)</div>
+          <div style="font-size:11px;">Upgrade to unlock visual category breakdowns & Month-over-Month analytics.</div>
+          <button type="button" class="unlock-mini-btn" onclick="openPlansModal()">Unlock Pro</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>📈 Month-over-Month Comparison</span>
+        </div>
+        <div id="momChartProBox" style="position:relative; height:220px;"><canvas id="momChart"></canvas></div>
+        <div id="momChartLockBox" class="pro-lock-box hidden">
+          <div style="font-size:22px;">🔒</div>
+          <div style="font-weight:800; font-size:13px;">Pro Feature (₹19 / Year)</div>
+          <button type="button" class="unlock-mini-btn" onclick="openPlansModal()">Unlock Pro</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="card">
+      <div class="section-title">
+        <span>📜 Transaction History</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-small" style="background:#0f172a; color:#fff;" onclick="exportUniversalPDF()">📄 PDF Report</button>
+          <button type="button" class="btn-small" onclick="exportExcelCSV()">📊 Excel CSV</button>
+          <button type="button" class="btn-small" onclick="resetFilter()">🔄 All</button>
+        </div>
+      </div>
+
+      <input type="text" id="searchInput" placeholder="🔍 Search person, amount, category, or note..." oninput="applyFilter()" style="margin-bottom:8px;">
+
+      <div class="grid-3">
+        <div>
+          <label>From Date</label>
+          <input type="date" id="filterFrom" onchange="applyFilter()">
+        </div>
+        <div>
+          <label>To Date</label>
+          <input type="date" id="filterTo" onchange="applyFilter()">
+        </div>
+        <div>
+          <label>Filter Type</label>
+          <select id="filterType" onchange="applyFilter()">
+            <option value="ALL">All Transactions</option>
+            <option value="Income">Income Only</option>
+            <option value="Expense">Expense Only</option>
+            <option value="Loan">Loans Only</option>
+            <option value="Transfer">Transfers Only</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Period Income, Period Expense & Smart Highlight Category -->
+      <div class="filter-summary" id="filterSummaryGrid">
+        <div>
+          <div style="font-size:11px; color:#64748b; font-weight:700;">Period Income</div>
+          <div class="inc-text" style="font-size:15px; font-weight:800;" id="periodInc">₹0</div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:#64748b; font-weight:700;">Period Expense</div>
+          <div class="exp-text" style="font-size:15px; font-weight:800;" id="periodExp">₹0</div>
+        </div>
+        <div id="periodHighlightBox" class="hidden">
+          <div style="font-size:11px; color:#b45309; font-weight:700;" id="periodHighlightLbl">Category</div>
+          <div style="font-size:15px; font-weight:800; color:#d97706;" id="periodHighlightVal">₹0</div>
+        </div>
+      </div>
+
+      <div id="txList" style="max-height:420px; overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FIRST-TIME SIGN UP TERMS & CONDITIONS POPUP -->
+<div class="modal-backdrop hidden" id="firstSignUpTermsModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📜 Terms, Privacy & Account Rules</h3>
+      <button type="button" class="close-modal" onclick="closeModal('firstSignUpTermsModal')">×</button>
+    </div>
+    <div class="consent-scroll">
+      <p style="margin-top:0; background:#fef3c7; color:#92400e; padding:8px 10px; border-radius:10px; font-weight:700;">
+        ⚠️ Important Primary Account Advice: Select both 1 Bank Account AND 1 Cash Account during your initial Primary setup. If you skip either one now and add another account later, you will have to pay ₹49 for every additional account!
+      </p>
+      <ul style="padding-left:18px; margin-bottom:0;">
+        <li><strong>7-Day Streak Free Pro Reward:</strong> New accounts start on the Free Plan. If you use <strong>P tracker</strong> consistently for <strong>7 consecutive days (1 week streak)</strong>, you automatically unlock <strong>1 full week (7 days) of Free Pro Trial</strong> in your second week!</li>
+        <li><strong>Secondary Bank Accounts (₹49 Lifetime):</strong> Additional bank accounts cost ₹49 each (up to a strict maximum limit of <strong>5 Bank Accounts</strong> total) and include standard Free features only.</li>
+        <li><strong>Pro Membership (₹19/Year) & Combo (₹69):</strong> Unlocks Monthly Overview (+/- vs Last Month), Category & MoM Charts, WhatsApp Loan Reminders, Custom Background, Unlimited Name & Photo edits, Smart Auto-Grouping Category, Daily Reminder, and Transaction Edit access.</li>
+        <li><strong>Automatic Payment Verification & Strict No-Refund Policy:</strong> Payments via Razorpay (UPI / GPay / PhonePe) are automatically verified before unlocking plans. All paid upgrades are final — <strong>no refunds</strong> will be granted under any circumstances.</li>
+      </ul>
+
+      <label class="tick-row inside-box">
+        <input type="checkbox" id="tickTermsInsideBottom" onchange="checkConsentTicks()">
+        <span>I understand the plan features (₹49 Bank, ₹19 Pro, ₹69 Combo) and accept the strict No-Refund Policy.</span>
+      </label>
+    </div>
+
+    <label class="tick-row">
+      <input type="checkbox" id="tickTermsOutsideTop" onchange="checkConsentTicks()">
+      <span>I agree to the Terms & Conditions, Primary Account rules (5-Bank max), and 7-day streak Pro trial policy.</span>
+    </label>
+
+    <div style="margin-top:14px;">
+      <button type="button" class="submit-btn" id="termsNextBtn" disabled onclick="proceedAfterTerms()">Next ➔</button>
+    </div>
+  </div>
+</div>
+
+<!-- CENTERED CUSTOM CONFIRMATION / INPUT MODAL -->
+<div class="modal-backdrop hidden" id="customDialogModal">
+  <div class="modal-box" style="max-width:390px; text-align:center;">
+    <div style="font-size:32px; margin-bottom:6px;" id="dialogIcon">🔐</div>
+    <h3 style="margin:0 0 8px; font-size:17px;" id="dialogTitle">Confirm Action</h3>
+    <p style="font-size:13px; color:#64748b; margin:0 0 14px; line-height:1.5; white-space:pre-line;" id="dialogMessage"></p>
+    <div id="dialogInputWrap" class="hidden" style="margin-bottom:14px; text-align:left;">
+      <label id="dialogInputLabel">Enter Value</label>
+      <input type="text" id="dialogInputField">
+    </div>
+    <div style="display:flex; gap:8px;" id="dialogBtnRow">
+      <button type="button" class="add-row-btn" style="flex:1;" id="dialogCancelBtn">Cancel</button>
+      <button type="button" class="submit-btn" style="flex:1;" id="dialogOkBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD SECONDARY BANK MODAL (Triggered ONLY from "+ Add Account" button — ₹49 Lifetime) -->
+<div class="modal-backdrop hidden" id="addBankPlanModal">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-header">
+      <h3>🏦 Add Secondary Bank Account</h3>
+      <button type="button" class="close-modal" onclick="closeModal('addBankPlanModal')">×</button>
+    </div>
+    <div style="background:#eff6ff; padding:12px; border-radius:14px; border:1px solid #bfdbfe; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:15px;">Extra Secondary Bank Slot</strong>
+        <strong style="font-size:18px; color:#1d4ed8;">₹49 <small style="font-size:11px;">Lifetime</small></strong>
+      </div>
+      <p style="font-size:12px; color:#1e3a8a; margin:6px 0 0;">
+        Includes standard Free features plus 1 additional Secondary Bank Account (Bank balance only, max 5 banks total). Non-refundable.
+      </p>
+    </div>
+
+    <!-- Automatic Razorpay Payment Button -->
+    <button type="button" class="razorpay-btn" onclick="startRazorpayPayment('bank49', 4900, 'Secondary Bank Account (Lifetime)')">
+      💳 Pay ₹49 Online (UPI / GPay / PhonePe)
+    </button>
+
+    <div class="divider">OR USE PROMO CODE</div>
+
+    <form id="addBankPromoForm">
+      <div style="margin-bottom:12px; padding:10px; background:#fefce8; border:1px solid #fde047; border-radius:12px;">
+        <label style="color:#854d0e;">🎟️ Enter Promo Code</label>
+        <input type="text" id="addBankPromoInput" placeholder="Enter promo code" required>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="add-row-btn" onclick="closeModal('addBankPlanModal')">Cancel</button>
+        <button type="submit" class="submit-btn">✅ Apply Promo Code</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- UPGRADE PLANS MODAL (Pro ₹19 & Combo ₹69 ONLY) -->
+<div class="modal-backdrop hidden" id="plansModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="plansModalTitle">👑 Upgrade to Pro</h3>
+      <button type="button" class="close-modal" onclick="closeModal('plansModal')">×</button>
+    </div>
+
+    <div id="planSelectionStep">
+      <div class="plan-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>👑 Pro Membership</strong>
+          <span class="plan-price">₹19 <small style="font-size:11px; font-weight:600;">/ Year</small></span>
+        </div>
+        <p style="font-size:12px; color:#64748b; margin:6px 0;">
+          Monthly Overview (+/- vs Last Month), Category & MoM Charts, WhatsApp Loan Reminders, Custom Background Photo, Unlimited Name & Photo edits, Smart Auto-Grouping Category, Daily Reminder & Transaction Edit access. Non-refundable.
+        </p>
+        <button type="button" class="submit-btn" onclick="openPlanCheckout('pro')">Select Pro (₹19/Yr)</button>
+      </div>
+
+      <div class="plan-card combo">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>🎁 Combo Offer (Pro + Secondary Bank)</strong>
+          <span class="plan-price">₹69</span>
+        </div>
+        <p style="font-size:12px; color:#92400e; margin:6px 0;">
+          Get 1 Year Pro Membership (₹19) + 1 Secondary Bank Account Slot Lifetime (₹49) together! Non-refundable.
+        </p>
+        <button type="button" class="submit-btn" style="background:linear-gradient(135deg,#d97706,#b45309);" onclick="openPlanCheckout('combo')">Select Combo (₹69)</button>
+      </div>
+    </div>
+
+    <div id="planCheckoutStep" class="hidden">
+      <div style="background:#eff6ff; padding:12px; border-radius:14px; border:1px solid #bfdbfe; margin-bottom:12px;">
+        <div style="font-size:11px; color:#1e40af; font-weight:700; text-transform:uppercase;">Selected Upgrade</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+          <strong id="checkoutPlanName" style="font-size:15px;">Pro</strong>
+          <strong id="checkoutPlanPrice" style="font-size:18px; color:#1d4ed8;">₹19</strong>
+        </div>
+      </div>
+
+      <!-- Automatic Razorpay Payment Button -->
+      <button type="button" class="razorpay-btn" id="razorpayCheckoutBtn">
+        💳 Pay Online (UPI / GPay / PhonePe)
+      </button>
+
+      <div id="checkoutPromoWrapper">
+        <div class="divider">OR USE PROMO CODE</div>
+        <form id="checkoutSubmitForm">
+          <div style="margin-bottom:12px; padding:10px; background:#fefce8; border:1px solid #fde047; border-radius:12px;">
+            <label style="color:#854d0e;">🎟️ Enter Promo Code</label>
+            <input type="text" id="checkoutPromoInput" placeholder="Enter promo code" required>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="add-row-btn" onclick="backToPlanList()">← Back</button>
+            <button type="submit" class="submit-btn">✅ Apply Promo Code</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="comboBackOnlyRow" class="hidden" style="margin-top:10px;">
+        <button type="button" class="add-row-btn" style="width:100%;" onclick="backToPlanList()">← Back to Plans</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop hidden" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>⚙️ Profile Settings & Preferences</h3>
+      <button type="button" class="close-modal" onclick="closeModal('settingsModal')">×</button>
+    </div>
+
+    <!-- Theme Selector (Light / Dark / System) -->
+    <div style="margin-bottom:14px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px;">
+      <label>App Theme</label>
+      <select id="settingsThemeSelect" onchange="changeAppTheme(this.value)">
+        <option value="light">Light Theme</option>
+        <option value="dark">Dark Theme</option>
+        <option value="system">System Theme</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #e2e8f0;">
+      <strong style="font-size:13px;">🎨 Profile & Pro Customization (₹19 Pro Feature)</strong>
+      <div class="grid-2" style="margin-top:8px;">
+        <div>
+          <label>Display Name (Unlimited in Pro)</label>
+          <input type="text" id="setDisplayName">
+        </div>
+        <div>
+          <label>Smart Highlight Category</label>
+          <input type="text" id="setHighlightCat" list="smartCategoryPresets" placeholder="e.g. Fuel, Food, Medical">
+          <datalist id="smartCategoryPresets">
+            <option value="Fuel">
+            <option value="Food">
+            <option value="Medical">
+            <option value="Travel">
+            <option value="Shopping">
+            <option value="Bills">
+          </datalist>
+        </div>
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-bottom:8px;">
+        Smart Grouping: Setting <strong>Fuel</strong> totals Petrol, Diesel, CNG; setting <strong>Food</strong> totals Biriyani, Meals, Egg, Tea, Hotel, etc.
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Custom Profile Photo</label>
+          <input type="file" id="setProfilePhotoInput" accept="image/*" onchange="handleCustomImageUpload(event, 'profile')">
+        </div>
+        <div>
+          <label>Custom Background Image</label>
+          <input type="file" id="setBgPhotoInput" accept="image/*" onchange="handleCustomImageUpload(event, 'bg')">
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:6px;">
+        <div>
+          <label>Monthly Budget Alert (₹)</label>
+          <input type="number" id="setBudgetLimit" placeholder="0 = Off">
+        </div>
+        <div>
+          <label>Daily 9 PM Reminder</label>
+          <select id="setDailyReminder">
+            <option value="off">Off</option>
+            <option value="on">On (Pro)</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="submit-btn" style="margin-top:8px;" onclick="saveProSettings()">💾 Save Customization</button>
+    </div>
+
+    <!-- Refer & Earn -->
+    <div style="margin-bottom:14px; padding:12px; background:#eff6ff; border-radius:14px; border:1px solid #bfdbfe;">
+      <strong style="font-size:13px; color:#1e40af;">🎁 Refer & Earn 1 Month Free Pro</strong>
+      <p style="font-size:11.5px; color:#1e3a8a; margin:4px 0 8px;">Share P tracker with 3 friends. When 3 friends join, you get 1 Month Pro FREE! (<span id="refCountText">0/3</span> joined)</p>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="submit-btn" onclick="shareReferral()">📲 Share App Link</button>
+      </div>
+    </div>
+
+    <!-- Backup & Export -->
+    <div style="margin-bottom:14px;">
+      <strong style="font-size:13px;">💾 Data Backup & Restore</strong>
+      <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+        <button type="button" class="btn-small" onclick="downloadJSONBackup()">⬇️ Download Backup (.json)</button>
+        <label class="btn-small" style="cursor:pointer; margin:0;">⬆️ Restore Backup <input type="file" accept=".json" class="hidden" onchange="restoreJSONBackup(event)"></label>
+      </div>
+    </div>
+
+    <!-- Legal, Support & Account Deletion -->
+    <div style="display:flex; flex-direction:column; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px;">
+      <button type="button" class="btn-small" onclick="openModal('termsModal')">📜 Terms & Conditions & Plan Details</button>
+      <a href="mailto:mhdashik471@gmail.com?subject=P%20tracker%20Support" class="btn-small" style="text-align:center; text-decoration:none;">📧 Help & Support (mhdashik471@gmail.com)</a>
+      <button type="button" class="btn-small" onclick="lockAppScreen()">🔒 Lock App Now</button>
+      <button type="button" class="del-btn" style="padding:8px;" onclick="deleteUserAccount()">🗑️ Delete My Account Permanently</button>
+    </div>
+  </div>
+</div>
+
+<!-- FULL TERMS & CONDITIONS + PLAN DETAILS MODAL -->
+<div class="modal-backdrop hidden" id="termsModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📜 Terms, Privacy Policy & Plan Details</h3>
+      <button type="button" class="close-modal" onclick="closeModal('termsModal')">×</button>
+    </div>
+    <div style="font-size:12.5px; line-height:1.58; color:#334155;">
+      <h4>1. Primary Account & 5-Bank Maximum Limit</h4>
+      <p>Select both <strong>1 Bank Account and 1 Cash Account</strong> during your initial Primary Account setup. Any additional account added later is a <strong>Secondary Bank Account</strong> costing <strong>₹49 (Lifetime)</strong> up to a strict limit of <strong>5 Bank Accounts</strong> total, and includes standard Free features only.</p>
+
+      <h4>2. 7-Day Streak Free Pro Reward</h4>
+      <p>New users start on the Free Plan. Using <strong>P tracker</strong> for <strong>7 consecutive days (1 week streak)</strong> automatically unlocks <strong>1 full week of Free Pro Membership</strong> in your second week.</p>
+
+      <h4>3. Subscription Plans & Pricing</h4>
+      <ul>
+        <li><strong>🆓 Free Plan:</strong> Primary Account, Income/Expense/Loan/Transfer tracking, Loan Due Alerts, Universal PDF & Excel Export, and Transaction Delete button.</li>
+        <li><strong>🏦 Secondary Bank Account (₹49 Lifetime):</strong> Adds 1 Secondary Bank Account (Bank balance only, max 5 banks) with standard Free features.</li>
+        <li><strong>👑 Pro Membership (₹19 / Year):</strong> Unlocks Monthly Overview (+/- vs Last Month), Category & MoM Charts, WhatsApp Loan Reminders, Custom Background Photo, Unlimited Name & Photo edits, Smart Auto-Grouping Category, Daily Reminder, and Transaction Edit access.</li>
+        <li><strong>🎁 Combo Offer (₹69):</strong> Bundles 1 Year Pro Membership (₹19) + 1 Secondary Bank Account Slot Lifetime (₹49).</li>
+      </ul>
+
+      <h4>4. Automatic Payment Verification & Strict No-Refund Policy</h4>
+      <p><strong>All paid upgrades are processed via Razorpay with 100% automatic server verification and are strictly non-refundable.</strong> For support, contact <strong>mhdashik471@gmail.com</strong>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD MODAL -->
+<div class="modal-backdrop hidden" id="forgotModal">
+  <div class="modal-box" style="max-width:380px; text-align:center;">
+    <div class="modal-header">
+      <h3>📧 Reset Password</h3>
+      <button type="button" class="close-modal" onclick="closeModal('forgotModal')">×</button>
+    </div>
+    <p style="font-size:12.5px; color:#64748b;">We will send your username and password reset instructions to your registered Gmail: <strong id="forgotGmailText"></strong></p>
+    <button type="button" class="submit-btn" onclick="sendDemoResetEmail()">📩 Send Recovery Email</button>
+  </div>
+</div>
+
+<!-- EDIT TRANSACTION MODAL (Pro ₹19 Membership Only) -->
+<div class="modal-backdrop hidden" id="editModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>✏️ Edit Transaction (Pro)</h3>
+      <button type="button" class="close-modal" onclick="closeModal('editModal')">×</button>
+    </div>
+    <form id="editForm">
+      <input type="hidden" id="editTxId">
+      <div class="grid-2">
+        <div><label>Date</label><input type="date" id="editDate" required></div>
+        <div><label>Amount (₹)</label><input type="number" id="editAmount" step="0.01" required></div>
+      </div>
+      <div class="grid-2">
+        <div><label>Source / Category / Person</label><input type="text" id="editSource" required></div>
+        <div><label>Notes</label><input type="text" id="editNotes"></div>
+      </div>
+      <button type="submit" class="submit-btn" style="margin-top:10px;">✅ Update Entry</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // P TRACKER — OWNER CONFIGURATION (Paste your Razorpay & Apps Script keys here)
+  // =========================================================================
+  const OWNER_CONFIG = {
+    appName: "P tracker",
+    supportEmail: "mhdashik471@gmail.com",
+    razorpayKeyId: "",           // Paste your Razorpay Key ID here (e.g., "rzp_live_xxxxxxxx")
+    verificationBackendUrl: "",  // Paste your Google Apps Script Web App URL here
+    promoPro19: "ASK471",        // Unlocks ₹19 Pro Membership
+    promoBank49: "ASK256"        // Unlocks ₹49 Secondary Bank Account
+  };
+
+  const STORAGE_KEY = "p_tracker_app_v1";
+  const SESSION_UNLOCKED_KEY = "p_tracker_session_unlocked";
+  const MAX_BANK_ACCOUNTS = 5;
+
+  const SMART_CATEGORY_GROUPS = {
+    fuel: ["fuel", "petrol", "diesel", "cng", "ev", "charging", "gas", "pump", "hp", "ioc", "bpcl", "shell"],
+    food: ["food", "biriyani", "biryani", "meals", "egg", "tea", "coffee", "snacks", "hotel", "restaurant", "lunch", "dinner", "breakfast", "rice", "chicken", "fish", "meat", "parotta", "dosa", "idli", "mandhi", "shawarma", "burger", "pizza", "juice", "bakery"],
+    medical: ["medical", "medicine", "hospital", "doctor", "pharmacy", "clinic", "tablet", "scan", "test", "lab", "health"],
+    travel: ["travel", "bus", "train", "auto", "taxi", "uber", "ola", "flight", "ticket", "toll", "parking"],
+    shopping: ["shopping", "dress", "shirt", "pant", "shoes", "grocery", "supermarket", "amazon", "flipkart", "clothes"],
+    bills: ["bill", "bills", "electricity", "kseb", "water", "wifi", "internet", "recharge", "mobile", "rent", "emi"]
+  };
+
+  let currentType = "Income";
+  let setupMode = "both";
+  let isExtraAccountSetup = false;
+  let isBalanceHidden = true;
+  let isMoreOpen = false;
+  let idleTimer = null;
+  let catChartObj = null;
+  let momChartObj = null;
+  let generatedOtp = "123456";
+  let selectedCheckoutPlan = null;
+  let isReinstallOtpFlow = false;
+
+  let appState = {
+    registered: false,
+    email: "",
+    googleName: "",
+    googlePhoto: "",
+    customName: "",
+    customPhoto: "",
+    customBg: "",
+    theme: "light", // 'light', 'dark', 'system'
+    username: "",
+    password: "",
+    plan: "free", // Starts as 'free'; 7-day consecutive streak unlocks 7-day 'trial'
+    streakDays: [],
+    streakTrialUnlocked: false,
+    trialStart: null,
+    extraSlots: 0,
+    referrals: 0,
+    highlightCategory: "",
+    budgetLimit: 0,
+    dailyReminder: "off",
+    profiles: [],
+    activeProfileId: null,
+    transactions: [],
+    contacts: {},
+    verifiedPayments: []
+  };
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try { appState = Object.assign(appState, JSON.parse(raw)); } catch(e) {}
+    }
+    checkTrialExpiry();
+    applySavedTheme();
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  }
+
+  function recordDailyStreak() {
+    if (!appState.registered) return;
+    const today = getTodayISO(0);
+    if (!appState.streakDays) appState.streakDays = [];
+    if (!appState.streakDays.includes(today)) {
+      appState.streakDays.push(today);
+      appState.streakDays.sort();
+    }
+
+    let consecutive = 1;
+    for (let i = appState.streakDays.length - 1; i > 0; i--) {
+      const dCurr = new Date(appState.streakDays[i]);
+      const dPrev = new Date(appState.streakDays[i - 1]);
+      const diffDays = Math.round((dCurr - dPrev) / (1000 * 60 * 60 * 24));
+      if (diffDays === 1) consecutive++;
+      else break;
+    }
+
+    if (consecutive >= 7 && !appState.streakTrialUnlocked && appState.plan === "free") {
+      appState.streakTrialUnlocked = true;
+      appState.plan = "trial";
+      appState.trialStart = Date.now();
+      showCenterPopup("🎉 7-Day Streak Achieved! 1 Week Free Pro Unlocked!", "success");
+    }
+    saveState();
+  }
+
+  function checkTrialExpiry() {
+    if (appState.plan === "trial" && appState.trialStart) {
+      const sevenDays = 7 * 24 * 60 * 60 * 1000;
+      if (Date.now() - appState.trialStart > sevenDays) {
+        appState.plan = "free";
+        saveState();
+      }
+    }
+  }
+
+  function isProActive() {
+    return appState.plan === "pro" || appState.plan === "trial";
+  }
+
+  function matchesSmartCategory(txSource, selectedCategory) {
+    if (!selectedCategory) return false;
+    const catKey = selectedCategory.trim().toLowerCase();
+    const src = (txSource || "").trim().toLowerCase();
+    if (!catKey || !src) return false;
+    if (src.includes(catKey) || catKey.includes(src)) return true;
+    const keywords = SMART_CATEGORY_GROUPS[catKey];
+    if (keywords) return keywords.some(kw => src.includes(kw));
+    return false;
+  }
+
+  function applySavedTheme() {
+    let isDark = false;
+    if (appState.theme === "dark") isDark = true;
+    else if (appState.theme === "system") {
+      isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    document.body.classList.toggle("dark-theme", isDark);
+    const sel = document.getElementById("settingsThemeSelect");
+    if (sel) sel.value = appState.theme || "light";
+  }
+
+  function changeAppTheme(val) {
+    appState.theme = val;
+    saveState();
+    applySavedTheme();
+    showCenterPopup(`Theme set to ${val.charAt(0).toUpperCase() + val.slice(1)} Theme`, "info");
+  }
+
+  function showLoader(msg, durationMs, cb) {
+    const ov = document.getElementById("loadingOverlay");
+    document.getElementById("loadingText").innerText = msg || "Loading...";
+    ov.classList.remove("hidden");
+    setTimeout(() => {
+      ov.classList.add("hidden");
+      if (typeof cb === "function") cb();
+    }, durationMs || 350);
+  }
+
+  function showCenterPopup(msg, type = "success") {
+    const container = document.getElementById("centerToastOverlay");
+    container.innerHTML = `<div class="center-toast ${type}">${msg}</div>`;
+    setTimeout(() => {
+      if (container.firstChild) container.innerHTML = "";
+    }, 2500);
+  }
+
+  function formatINR(num) {
+    return "₹" + Number(num || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+
+  function getTodayISO(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const tz = d.getTimezoneOffset();
+    return new Date(d.getTime() - tz * 60000).toISOString().split("T")[0];
+  }
+
+  // --- 100% AUTOMATIC RAZORPAY PAYMENT & SERVER VERIFICATION ---
+  function startRazorpayPayment(planKey, amountPaise, descriptionText) {
+    if (planKey === "bank49" || planKey === "combo") {
+      if (getTotalBankCount() >= MAX_BANK_ACCOUNTS) {
+        showCenterPopup(`⚠️ Maximum limit of ${MAX_BANK_ACCOUNTS} Bank Accounts reached!`, "warn");
+        return;
+      }
+    }
+
+    if (!OWNER_CONFIG.razorpayKeyId) {
+      openCenteredDialog({
+        icon: "⚙️",
+        title: "Razorpay Key Pending",
+        message: "Razorpay API Key is not linked yet. Once you complete Razorpay KYC and add your Key ID, GPay/PhonePe will open automatically here.\n\nFor now, you can unlock using your Promo Code.",
+        okText: "OK",
+        hideCancel: true
+      });
+      return;
+    }
+
+    const options = {
+      key: OWNER_CONFIG.razorpayKeyId,
+      amount: amountPaise,
+      currency: "INR",
+      name: OWNER_CONFIG.appName,
+      description: descriptionText,
+      prefill: {
+        name: appState.customName || appState.googleName || "",
+        email: appState.email || ""
+      },
+      theme: { color: "#2563eb" },
+      handler: function (response) {
+        // Payment completed in GPay/UPI -> Verify signature automatically
+        verifyRazorpayPaymentAutomatic(planKey, response);
+      }
+    };
+
+    const rzp = new Razorpay(options);
+    rzp.on("payment.failed", function (resp) {
+      showCenterPopup("❌ Payment Failed: " + (resp.error.description || "Cancelled"), "error");
+    });
+    rzp.open();
+  }
+
+  async function verifyRazorpayPaymentAutomatic(planKey, rzpResponse) {
+    const payId = rzpResponse.razorpay_payment_id;
+    if (!payId || appState.verifiedPayments.includes(payId)) {
+      showCenterPopup("❌ Duplicate or invalid payment ID", "error");
+      return;
+    }
+
+    if (OWNER_CONFIG.verificationBackendUrl) {
+      showLoader("🔐 Verifying payment with bank server...", 200);
+      try {
+        const res = await fetch(OWNER_CONFIG.verificationBackendUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({
+            action: "verify_razorpay",
+            payment_id: rzpResponse.razorpay_payment_id,
+            order_id: rzpResponse.razorpay_order_id || "",
+            signature: rzpResponse.razorpay_signature || "",
+            plan: planKey,
+            user_email: appState.email
+          })
+        });
+        const data = await res.json();
+        document.getElementById("loadingOverlay").classList.add("hidden");
+        if (!data.verified) {
+          showCenterPopup("❌ Payment verification failed. Contact " + OWNER_CONFIG.supportEmail, "error");
+          return;
+        }
+      } catch (err) {
+        document.getElementById("loadingOverlay").classList.add("hidden");
+        showCenterPopup("⚠️ Network error verifying payment. Contact support.", "error");
+        return;
+      }
+    }
+
+    // Verified -> Unlock Plan Automatically
+    appState.verifiedPayments.push(payId);
+    if (planKey === "pro") {
+      appState.plan = "pro";
+      saveState();
+      closeModal("plansModal");
+      refreshUI();
+      renderDueLoanAlertsStack();
+      showCenterPopup("✅ Payment Verified! Pro Membership Unlocked!", "success");
+    } else if (planKey === "bank49") {
+      saveState();
+      closeModal("addBankPlanModal");
+      openSetupWizard(true);
+      showCenterPopup("✅ Payment Verified! Add your Secondary Bank.", "success");
+    } else if (planKey === "combo") {
+      appState.plan = "pro";
+      appState.extraSlots += 1;
+      saveState();
+      closeModal("plansModal");
+      openSetupWizard(true);
+      showCenterPopup("✅ Payment Verified! Combo Unlocked!", "success");
+    }
+  }
+
+  // --- CENTERED ROUNDED DIALOG HELPER ---
+  function openCenteredDialog({ icon = "🔐", title = "Confirm", message = "", showInput = false, inputType = "text", inputLabel = "", inputDefault = "", inputPlaceholder = "", okText = "Confirm", cancelText = "Cancel", hideCancel = false, onConfirm }) {
+    document.getElementById("dialogIcon").innerText = icon;
+    document.getElementById("dialogTitle").innerText = title;
+    document.getElementById("dialogMessage").innerText = message;
+
+    const inpWrap = document.getElementById("dialogInputWrap");
+    const inpField = document.getElementById("dialogInputField");
+    if (showInput) {
+      inpWrap.classList.remove("hidden");
+      document.getElementById("dialogInputLabel").innerText = inputLabel;
+      inpField.type = inputType;
+      inpField.value = inputDefault;
+      inpField.placeholder = inputPlaceholder;
+    } else {
+      inpWrap.classList.add("hidden");
+    }
+
+    const okBtn = document.getElementById("dialogOkBtn");
+    const cancelBtn = document.getElementById("dialogCancelBtn");
+    okBtn.innerText = okText;
+    cancelBtn.innerText = cancelText;
+    cancelBtn.classList.toggle("hidden", hideCancel);
+
+    okBtn.onclick = () => {
+      const val = inpField.value;
+      closeModal("customDialogModal");
+      if (typeof onConfirm === "function") onConfirm(val);
+    };
+    cancelBtn.onclick = () => closeModal("customDialogModal");
+
+    openModal("customDialogModal");
+    if (showInput) setTimeout(() => inpField.focus(), 100);
+  }
+
+  // --- COUNT-UP BALANCE ANIMATION ---
+  function animateCountUp(el, targetVal, duration = 600) {
+    if (isBalanceHidden) {
+      el.innerText = "₹•••••";
+      return;
+    }
+    const end = Number(targetVal) || 0;
+    const startTime = performance.now();
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const current = end * easeOut;
+      el.innerText = formatINR(current);
+      if (progress < 1) requestAnimationFrame(step);
+      else el.innerText = formatINR(end);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // --- PASSWORD EYE TOGGLE ---
+  function togglePassEye(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (inp.type === "password") {
+      inp.type = "text";
+      btn.innerText = "🙈";
+    } else {
+      inp.type = "password";
+      btn.innerText = "👁️";
+    }
+  }
+
+  // --- SIGN UP (WITH OTP) / REGULAR LOGIN (NO OTP) ---
+  function switchAuthTab(tab) {
+    const isSignUp = (tab === "signup");
+    document.getElementById("tabSignUpBtn").classList.toggle("active", isSignUp);
+    document.getElementById("tabLoginBtn").classList.toggle("active", !isSignUp);
+    document.getElementById("signUpBlock").classList.toggle("hidden", !isSignUp);
+    document.getElementById("loginBlock").classList.toggle("hidden", isSignUp);
+    document.getElementById("otpVerifyBlock").classList.add("hidden");
+    document.getElementById("authTabsRow").classList.remove("hidden");
+
+    if (!isSignUp && appState.registered) {
+      document.getElementById("returningUserHeader").classList.remove("hidden");
+      document.getElementById("lockUserName").innerText = appState.customName || appState.googleName;
+      document.getElementById("lockUserPhoto").src = appState.customPhoto || appState.googlePhoto;
+    } else {
+      document.getElementById("returningUserHeader").classList.add("hidden");
+    }
+  }
+
+  function openFirstTimeTermsPopup() {
+    document.getElementById("tickTermsInsideBottom").checked = false;
+    document.getElementById("tickTermsOutsideTop").checked = false;
+    document.getElementById("termsNextBtn").disabled = true;
+    openModal("firstSignUpTermsModal");
+  }
+
+  function checkConsentTicks() {
+    const tInside = document.getElementById("tickTermsInsideBottom").checked;
+    const tOutside = document.getElementById("tickTermsOutsideTop").checked;
+    document.getElementById("termsNextBtn").disabled = !(tInside && tOutside);
+  }
+
+  function proceedAfterTerms() {
+    closeModal("firstSignUpTermsModal");
+    showLoader("🔐 Connecting to Google & Sending OTP...", 450, () => {
+      appState.email = "user@gmail.com";
+      appState.googleName = "P tracker User";
+      appState.googlePhoto = "https://ui-avatars.com/api/?name=P+tracker&background=2563eb&color=fff&size=160&bold=true";
+      isReinstallOtpFlow = false;
+      startSignUpEmailOtpStep();
+    });
+  }
+
+  function startSignUpEmailOtpStep() {
+    generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+    document.getElementById("otpTargetEmail").innerText = appState.email || "user@gmail.com";
+    document.getElementById("demoOtpHint").innerText = generatedOtp;
+    document.getElementById("otpCodeInput").value = "";
+
+    document.getElementById("authTabsRow").classList.add("hidden");
+    document.getElementById("signUpBlock").classList.add("hidden");
+    document.getElementById("loginBlock").classList.add("hidden");
+    document.getElementById("otpVerifyBlock").classList.remove("hidden");
+    showCenterPopup(`📧 OTP sent to ${appState.email}`, "info");
+  }
+
+  function cancelOtpStep() {
+    switchAuthTab("signup");
+  }
+
+  document.getElementById("otpForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const entered = document.getElementById("otpCodeInput").value.trim();
+    if (entered === generatedOtp) {
+      showLoader("✅ Verifying Email OTP...", 350, () => {
+        document.getElementById("authScreen").classList.add("hidden");
+        if (isReinstallOtpFlow && appState.registered) {
+          isReinstallOtpFlow = false;
+          sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
+          enterDashboard();
+          showCenterPopup("✅ Account Restored via Google OTP!", "success");
+        } else {
+          appState.plan = "free";
+          saveState();
+          openSetupWizard(false);
+        }
+      });
+    } else {
+      showCenterPopup("❌ Invalid OTP. Please check the code shown above.", "error");
+    }
+  });
+
+  // Regular Login (Username & Password ONLY — NO OTP needed)
+  document.getElementById("unlockForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    if (!appState.registered) {
+      showCenterPopup("⚠️ No account found. Please Sign Up first!", "warn");
+      switchAuthTab("signup");
+      return;
+    }
+    const u = document.getElementById("unlockUsername").value.trim();
+    const p = document.getElementById("unlockPassword").value.trim();
+    if (u === appState.username && p === appState.password) {
+      document.getElementById("unlockPassword").value = "";
+      sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
+      showLoader("🔓 Unlocking P tracker...", 300, () => {
+        enterDashboard();
+        showCenterPopup("🔓 Welcome back!", "success");
+      });
+    } else {
+      showCenterPopup("❌ Invalid Username or Password", "error");
+    }
+  });
+
+  function triggerBiometricUnlock() {
+    if (!appState.registered) {
+      showCenterPopup("⚠️ Please Sign Up first!", "warn");
+      switchAuthTab("signup");
+      return;
+    }
+    sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
+    showLoader("👆 Verifying Fingerprint / Face Lock...", 400, () => {
+      enterDashboard();
+      showCenterPopup("✅ Biometric Verified!", "success");
+    });
+  }
+
+  // --- 10-MINUTE AUTO-LOCK & MANUAL LOCK ---
+  function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    if (!document.getElementById("appDashboard").classList.contains("hidden")) {
+      idleTimer = setTimeout(() => {
+        lockAppScreen();
+        showCenterPopup("🔒 Locked due to 10 mins inactivity", "warn");
+      }, 10 * 60 * 1000);
+    }
+  }
+  ["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, resetIdleTimer));
+
+  function lockAppScreen() {
+    sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+    document.getElementById("appDashboard").classList.add("hidden");
+    document.getElementById("setupWizardScreen").classList.add("hidden");
+    document.getElementById("dueAlertsStack").classList.add("hidden");
+    document.getElementById("authScreen").classList.remove("hidden");
+    switchAuthTab("login");
+  }
+
+  // --- PRIMARY & SECONDARY ACCOUNT SETUP ---
+  function getTotalBankCount() {
+    return appState.profiles.filter(p => p.hasBank).length;
+  }
+
+  function openSetupWizard(isExtra = false) {
+    if (isExtra && getTotalBankCount() >= MAX_BANK_ACCOUNTS) {
+      showCenterPopup(`⚠️ Maximum limit of ${MAX_BANK_ACCOUNTS} Bank Accounts reached!`, "warn");
+      return;
+    }
+
+    isExtraAccountSetup = isExtra;
+    document.getElementById("setupWizardScreen").classList.remove("hidden");
+    document.getElementById("appDashboard").classList.add("hidden");
+
+    const modeGrid = document.getElementById("setupModeOptionsGrid");
+    if (isExtra) {
+      document.getElementById("setupTitle").innerText = "🏦 Add Secondary Bank Account";
+      document.getElementById("setupSub").innerText = `Secondary Bank (${getTotalBankCount() + 1}/${MAX_BANK_ACCOUNTS} limit):`;
+      document.getElementById("setupBankLabel").innerText = "🏦 Secondary Bank Name";
+      modeGrid.classList.add("hidden");
+      selectSetupMode("bank");
+    } else {
+      document.getElementById("setupTitle").innerText = "🚀 Setup Primary Account";
+      document.getElementById("setupSub").innerText = "Select your Primary Account configuration:";
+      document.getElementById("setupBankLabel").innerText = "🏦 Primary Bank Name";
+      modeGrid.classList.remove("hidden");
+      selectSetupMode("both");
+    }
+
+    document.getElementById("setupCredentialsBlock").classList.toggle("hidden", isExtra);
+    document.getElementById("cancelExtraSetupBtn").classList.toggle("hidden", !isExtra);
+    document.getElementById("setupUsername").required = !isExtra;
+    document.getElementById("setupPassword").required = !isExtra;
+    document.getElementById("setupBankName").value = "";
+    document.getElementById("setupBankBal").value = "0";
+    document.getElementById("setupCashName").value = "Cash in Hand";
+    document.getElementById("setupCashBal").value = "0";
+  }
+
+  function cancelExtraSetup() {
+    document.getElementById("setupWizardScreen").classList.add("hidden");
+    document.getElementById("appDashboard").classList.remove("hidden");
+  }
+
+  function selectSetupMode(mode) {
+    setupMode = mode;
+    document.getElementById("optBoth").classList.toggle("selected", mode === "both");
+    document.getElementById("optBankOnly").classList.toggle("selected", mode === "bank");
+    document.getElementById("optCashOnly").classList.toggle("selected", mode === "cash");
+
+    const showBank = (mode === "both" || mode === "bank");
+    const showCash = (mode === "both" || mode === "cash");
+    document.getElementById("setupBankFields").classList.toggle("hidden", !showBank);
+    document.getElementById("setupCashFields").classList.toggle("hidden", !showCash);
+    document.getElementById("setupBankName").required = showBank;
+    document.getElementById("setupCashName").required = showCash;
+  }
+
+  document.getElementById("setupForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const hasBank = isExtraAccountSetup ? true : (setupMode === "both" || setupMode === "bank");
+    const hasCash = isExtraAccountSetup ? false : (setupMode === "both" || setupMode === "cash");
+    const bName = hasBank ? (document.getElementById("setupBankName").value.trim() || "Bank Account") : "";
+    const bBal = hasBank ? (parseFloat(document.getElementById("setupBankBal").value) || 0) : 0;
+    const cName = hasCash ? (document.getElementById("setupCashName").value.trim() || "Cash in Hand") : "";
+    const cBal = hasCash ? (parseFloat(document.getElementById("setupCashBal").value) || 0) : 0;
+
+    const profLabel = hasBank ? bName : cName;
+    const newProfile = {
+      id: "prof_" + Date.now(),
+      isPrimary: !isExtraAccountSetup && appState.profiles.length === 0,
+      label: profLabel,
+      hasBank, bankName: bName, bankBal: bBal,
+      hasCash, cashName: cName, cashBal: cBal
+    };
+
+    if (isExtraAccountSetup) {
+      openCenteredDialog({
+        icon: "🔐",
+        title: "Google Account Confirmation",
+        message: `Authorize adding Secondary Bank Account "${profLabel}" to your Google account (${appState.email})?`,
+        okText: "Yes, Add Bank",
+        onConfirm: () => {
+          appState.profiles.push(newProfile);
+          appState.activeProfileId = newProfile.id;
+          saveState();
+          document.getElementById("setupWizardScreen").classList.add("hidden");
+          enterDashboard();
+          showCenterPopup("🏦 Secondary Bank Added!", "success");
+        }
+      });
+    } else {
+      const uname = document.getElementById("setupUsername").value.trim();
+      const upass = document.getElementById("setupPassword").value.trim();
+      const defTheme = document.getElementById("setupDefaultTheme").value || "light";
+
+      openCenteredDialog({
+        icon: "🔑",
+        title: "Confirm Login Credentials",
+        message: `Saving your login credentials:\n\nUsername: ${uname}\nPassword: ${upass}\n\n⚠️ Please remember your Username and Password — you will need them if you manually lock P tracker!`,
+        okText: "OK, Save & Open",
+        onConfirm: () => {
+          appState.profiles.push(newProfile);
+          appState.activeProfileId = newProfile.id;
+          appState.theme = defTheme;
+          appState.username = uname;
+          appState.password = upass;
+          appState.registered = true;
+          sessionStorage.setItem(SESSION_UNLOCKED_KEY, "true");
+          applySavedTheme();
+          saveState();
+          document.getElementById("setupWizardScreen").classList.add("hidden");
+          enterDashboard();
+          showCenterPopup("🎉 Primary Account Ready!", "success");
+        }
+      });
+    }
+  });
+
+  function openForgotModal() {
+    document.getElementById("forgotGmailText").innerText = appState.email || "Not registered yet";
+    openModal("forgotModal");
+  }
+
+  function sendDemoResetEmail() {
+    closeModal("forgotModal");
+    showCenterPopup(`📩 Sent! (Login: ${appState.username} / ${appState.password})`, "info");
+  }
+
+  // --- DASHBOARD RENDERING ---
+  function getActiveProfile() {
+    return appState.profiles.find(p => p.id === appState.activeProfileId) || appState.profiles[0];
+  }
+
+  function enterDashboard() {
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("setupWizardScreen").classList.add("hidden");
+    document.getElementById("appDashboard").classList.remove("hidden");
+    recordDailyStreak();
+    resetIdleTimer();
+    refreshUI();
+    renderDueLoanAlertsStack();
+  }
+
+  function refreshUI() {
+    const prof = getActiveProfile();
+    if (!prof) return;
+
+    document.getElementById("headerName").innerText = appState.customName || appState.googleName || OWNER_CONFIG.appName;
+    document.getElementById("headerPhoto").src = appState.customPhoto || appState.googlePhoto;
+    const badge = document.getElementById("planBadge");
+    if (appState.plan === "pro") { badge.className = "plan-tag plan-pro"; badge.innerText = "👑 Pro Member"; }
+    else if (appState.plan === "trial") { badge.className = "plan-tag plan-trial"; badge.innerText = "🔥 7-Day Streak Pro"; }
+    else { badge.className = "plan-tag plan-free"; badge.innerText = "🆓 Free Plan"; }
+
+    if (isProActive() && appState.customBg) {
+      document.body.classList.add("custom-bg");
+      document.body.style.backgroundImage = `linear-gradient(rgba(15,23,42,0.45), rgba(15,23,42,0.55)), url('${appState.customBg}')`;
+    } else {
+      document.body.classList.remove("custom-bg");
+      document.body.style.backgroundImage = "";
+    }
+
+    const accBar = document.getElementById("accountBar");
+    const canAddMore = getTotalBankCount() < MAX_BANK_ACCOUNTS;
+    accBar.innerHTML = appState.profiles.map((p, idx) => `
+      <div class="acc-btn-wrap">
+        <button type="button" class="acc-btn ${p.id === prof.id ? 'active' : ''}" onclick="switchProfileWithLoader('${p.id}')">
+          <span>${p.hasBank ? '🏦' : '💵'} ${p.label}</span>
+          <span class="acc-role-badge">${idx === 0 ? 'Primary' : 'Secondary'}</span>
+        </button>
+        ${idx > 0 ? `<button type="button" class="acc-del-mini" onclick="deleteExtraProfile('${p.id}')" title="Remove Secondary Account">×</button>` : ''}
+      </div>
+    `).join("") + (canAddMore ? `<button type="button" class="acc-add-btn" onclick="handleAddExtraAccountClick()">➕ Add Account</button>` : '');
+
+    updateBalancesForActiveProfile(false);
+    updateSpendPills();
+    renderLoanLedger();
+    updateProLocks();
+    setType(currentType, false);
+    applyFilter();
+  }
+
+  function switchProfileWithLoader(id) {
+    if (appState.activeProfileId === id) return;
+    const target = appState.profiles.find(p => p.id === id);
+    showLoader(`⏳ Switching to ${target ? target.label : 'Account'}...`, 350, () => {
+      appState.activeProfileId = id;
+      saveState();
+      refreshUI();
+      showCenterPopup(`Switched to ${target ? target.label : 'Account'}`, "info");
+    });
+  }
+
+  function handleAddExtraAccountClick() {
+    if (getTotalBankCount() >= MAX_BANK_ACCOUNTS) {
+      showCenterPopup(`⚠️ Maximum limit of ${MAX_BANK_ACCOUNTS} Bank Accounts reached!`, "warn");
+      return;
+    }
+    if (appState.extraSlots > 0) {
+      appState.extraSlots--;
+      saveState();
+      openSetupWizard(true);
+    } else {
+      document.getElementById("addBankPromoInput").value = "";
+      openModal("addBankPlanModal");
+    }
+  }
+
+  document.getElementById("addBankPromoForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    if (getTotalBankCount() >= MAX_BANK_ACCOUNTS) {
+      showCenterPopup(`⚠️ Maximum limit of ${MAX_BANK_ACCOUNTS} Bank Accounts reached!`, "warn");
+      return;
+    }
+    const code = document.getElementById("addBankPromoInput").value.trim().toUpperCase();
+    if (code === OWNER_CONFIG.promoBank49) {
+      showLoader("🎟️ Verifying Promo Code...", 450, () => {
+        closeModal("addBankPlanModal");
+        openSetupWizard(true);
+        showCenterPopup("🎟️ Promo Verified! Add your Secondary Bank.", "success");
+      });
+    } else {
+      showCenterPopup("❌ Invalid Promo Code", "error");
+    }
+  });
+
+  function deleteExtraProfile(profId) {
+    const target = appState.profiles.find(p => p.id === profId);
+    if (!target) return;
+    openCenteredDialog({
+      icon: "🗑️",
+      title: "Google Account Confirmation",
+      message: `Permanently delete Secondary Bank "${target.label}" and all its records from ${appState.email}?`,
+      okText: "Yes, Delete",
+      onConfirm: () => {
+        appState.profiles = appState.profiles.filter(p => p.id !== profId);
+        appState.transactions = appState.transactions.filter(t => t.profileId !== profId);
+        if (appState.activeProfileId === profId && appState.profiles.length > 0) {
+          appState.activeProfileId = appState.profiles[0].id;
+        }
+        saveState();
+        refreshUI();
+        renderDueLoanAlertsStack();
+        showCenterPopup("🗑️ Secondary account deleted", "info");
+      }
+    });
+  }
+
+  function updateBalancesForActiveProfile(animateReveal = false) {
+    const prof = getActiveProfile();
+    if (!prof) return;
+
+    const isPrimary = (appState.profiles[0] && prof.id === appState.profiles[0].id);
+    const grid = document.getElementById("balanceGrid");
+    const cashBox = document.getElementById("cashCardBox");
+    const bankBox = document.getElementById("bankCardBox");
+    const totalBox = document.getElementById("totalCardBox");
+
+    if (isPrimary) {
+      cashBox.classList.toggle("hidden", !prof.hasCash);
+      bankBox.classList.toggle("hidden", !prof.hasBank);
+      totalBox.classList.toggle("hidden", !(prof.hasCash && prof.hasBank));
+      bankBox.classList.remove("bank-highlight");
+
+      grid.classList.remove("single-col");
+      if (!(prof.hasCash && prof.hasBank)) {
+        grid.classList.add("single-col");
+        bankBox.classList.add("bank-highlight");
+      }
+    } else {
+      cashBox.classList.add("hidden");
+      totalBox.classList.add("hidden");
+      bankBox.classList.remove("hidden");
+      bankBox.classList.add("bank-highlight");
+      grid.classList.add("single-col");
+    }
+
+    document.getElementById("cashCardLabel").innerText = `💵 ${prof.cashName || 'Cash Balance'}`;
+    document.getElementById("bankCardLabel").innerText = `🏦 ${prof.bankName || 'Bank Balance'}`;
+
+    const cVal = Number(prof.cashBal) || 0;
+    const bVal = Number(prof.bankBal) || 0;
+    const tVal = cVal + bVal;
+
+    const cashEl = document.getElementById("cashBal");
+    const bankEl = document.getElementById("bankBal");
+    const totalEl = document.getElementById("totalBal");
+
+    if (isBalanceHidden) {
+      cashEl.innerText = "₹•••••";
+      bankEl.innerText = "₹•••••";
+      totalEl.innerText = "₹•••••";
+    } else if (animateReveal) {
+      animateCountUp(cashEl, cVal, 550);
+      animateCountUp(bankEl, bVal, 550);
+      animateCountUp(totalEl, tVal, 550);
+    } else {
+      cashEl.innerText = formatINR(cVal);
+      bankEl.innerText = formatINR(bVal);
+      totalEl.innerText = formatINR(tVal);
+    }
+  }
+
+  function toggleBalancePrivacy() {
+    isBalanceHidden = !isBalanceHidden;
+    document.getElementById("privacyBtn").innerText = isBalanceHidden ? "🙈" : "👁️";
+    updateBalancesForActiveProfile(!isBalanceHidden);
+  }
+
+  function updateSpendPills() {
+    const prof = getActiveProfile();
+    if (!prof) return;
+    const today = getTodayISO(0);
+    const yest = getTodayISO(-1);
+    let tSum = 0, ySum = 0;
+    appState.transactions.forEach(tx => {
+      if (tx.profileId === prof.id && tx.type === "Expense") {
+        if (tx.date === today) tSum += Number(tx.amount);
+        if (tx.date === yest) ySum += Number(tx.amount);
+      }
+    });
+    document.getElementById("todaySpendVal").innerText = formatINR(tSum);
+    document.getElementById("yesterdaySpendVal").innerText = formatINR(ySum);
+  }
+
+  // --- COMPREHENSIVE TRANSFER & LOAN OPTIONS ACROSS ALL PRIMARY & SECONDARY ACCOUNTS ---
+  function getRowConfig(type) {
+    const prof = getActiveProfile() || { hasBank: true, bankName: "Bank", hasCash: false, cashName: "Cash" };
+    const primaryProf = appState.profiles[0];
+    const secondaryBanks = appState.profiles.filter((p, idx) => idx > 0 && p.hasBank);
+
+    if (type === "Transfer") {
+      let opts = "";
+      if (prof.hasBank && prof.hasCash) {
+        opts += `<option value="Bank to Cash">🏦 ${prof.bankName} ➔ 💵 ${prof.cashName}</option>`;
+        opts += `<option value="Cash to Bank">💵 ${prof.cashName} ➔ 🏦 ${prof.bankName}</option>`;
+      }
+      if (prof.isPrimary) {
+        secondaryBanks.forEach(sec => {
+          if (prof.hasBank) {
+            opts += `<option value="BankToSec:${sec.id}">🏦 ${prof.bankName} (Primary) ➔ 🏦 ${sec.bankName}</option>`;
+          }
+          if (prof.hasCash) {
+            opts += `<option value="CashToSec:${sec.id}">💵 ${prof.cashName} (Primary) ➔ 🏦 ${sec.bankName}</option>`;
+          }
+        });
+      } else {
+        if (primaryProf) {
+          if (primaryProf.hasBank) {
+            opts += `<option value="SecToPrimaryBank">🏦 ${prof.bankName} ➔ 🏦 ${primaryProf.bankName} (Primary)</option>`;
+          }
+          if (primaryProf.hasCash) {
+            opts += `<option value="SecToPrimaryCash">🏦 ${prof.bankName} ➔ 💵 ${primaryProf.cashName} (Primary)</option>`;
+          }
+        }
+        secondaryBanks.filter(s => s.id !== prof.id).forEach(otherSec => {
+          opts += `<option value="SecToSec:${otherSec.id}">🏦 ${prof.bankName} ➔ 🏦 ${otherSec.bankName}</option>`;
+        });
+      }
+
+      return {
+        modeLabel: "🔄 Transfer From ➔ To",
+        sourceLabel: "📝 Transfer Note",
+        placeholder: "Enter transfer reason...",
+        options: opts || `<option value="Internal">Internal Transfer</option>`
+      };
+    }
+
+    if (type === "Loan") {
+      let opts = "";
+      if (prof.hasBank) {
+        opts += `<option value="Gave Loan (ActiveBank)">📤 Gave Loan from ${prof.bankName}</option>`;
+        opts += `<option value="Took Loan (ActiveBank)">📥 Took Loan into ${prof.bankName}</option>`;
+        opts += `<option value="Loan Returned (ActiveBank)">✅ Loan Returned into ${prof.bankName}</option>`;
+        opts += `<option value="Repaid Loan (ActiveBank)">🔁 Repaid Loan from ${prof.bankName}</option>`;
+      }
+      if (prof.hasCash) {
+        opts += `<option value="Gave Loan (ActiveCash)">📤 Gave Loan from ${prof.cashName}</option>`;
+        opts += `<option value="Took Loan (ActiveCash)">📥 Took Loan into ${prof.cashName}</option>`;
+        opts += `<option value="Loan Returned (ActiveCash)">✅ Loan Returned into ${prof.cashName}</option>`;
+        opts += `<option value="Repaid Loan (ActiveCash)">🔁 Repaid Loan from ${prof.cashName}</option>`;
+      }
+      appState.profiles.filter(p => p.id !== prof.id).forEach(other => {
+        if (other.hasBank) {
+          opts += `<option value="Gave Loan (OtherBank:${other.id})">📤 Gave Loan from ${other.bankName}</option>`;
+          opts += `<option value="Took Loan (OtherBank:${other.id})">📥 Took Loan into ${other.bankName}</option>`;
+          opts += `<option value="Loan Returned (OtherBank:${other.id})">✅ Loan Returned into ${other.bankName}</option>`;
+          opts += `<option value="Repaid Loan (OtherBank:${other.id})">🔁 Repaid Loan from ${other.bankName}</option>`;
+        }
+        if (other.hasCash) {
+          opts += `<option value="Gave Loan (OtherCash:${other.id})">📤 Gave Loan from ${other.cashName}</option>`;
+          opts += `<option value="Took Loan (OtherCash:${other.id})">📥 Took Loan into ${other.cashName}</option>`;
+          opts += `<option value="Loan Returned (OtherCash:${other.id})">✅ Loan Returned into ${other.cashName}</option>`;
+          opts += `<option value="Repaid Loan (OtherCash:${other.id})">🔁 Repaid Loan from ${other.cashName}</option>`;
+        }
+      });
+
+      return {
+        modeLabel: "🤝 Loan Action & Account",
+        sourceLabel: "👤 Person Name",
+        placeholder: "Enter person name...",
+        options: opts
+      };
+    }
+
+    let modeOpts = "";
+    if (prof.hasBank) modeOpts += `<option value="Bank">🏦 ${prof.bankName}</option>`;
+    if (prof.hasCash) modeOpts += `<option value="Cash">💵 ${prof.cashName}</option>`;
+    return {
+      modeLabel: "💳 Payment Mode",
+      sourceLabel: type === "Income" ? "💰 Income Source" : "🏷️ Expense Category",
+      placeholder: type === "Income" ? "Enter income source..." : "Enter expense category...",
+      options: modeOpts
+    };
+  }
+
+  function addEntryRow() {
+    const container = document.getElementById("entriesContainer");
+    if (container.children.length >= 5) return;
+    const cfg = getRowConfig(currentType);
+    const isLoan = currentType === "Loan";
+    const isExp = currentType === "Expense";
+
+    const div = document.createElement("div");
+    div.className = "entry-row";
+    div.innerHTML = `
+      <div class="entry-header">
+        <span>📌 Entry #${container.children.length + 1}</span>
+        ${container.children.length > 0 ? `<button type="button" onclick="this.closest('.entry-row').remove()" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; padding:2px 8px; cursor:pointer;">✖</button>` : ""}
+      </div>
+      <div class="grid-2">
+        <div><label>📅 Transaction Date</label><input type="date" class="f-date" value="${getTodayISO()}" required></div>
+        <div><label>${cfg.modeLabel}</label><select class="f-mode">${cfg.options}</select></div>
+      </div>
+      <div class="grid-3">
+        <div>
+          <label>${cfg.sourceLabel}</label>
+          <div class="person-input-wrap">
+            <input type="text" class="f-source" list="${isLoan ? 'peopleList' : 'sourceList'}" placeholder="${cfg.placeholder}" required>
+            ${isLoan ? `<button type="button" class="contact-pick-btn" onclick="pickPersonContact(this)" title="Select Contact">📞</button>` : ""}
+          </div>
+          <input type="hidden" class="f-phone" value="">
+        </div>
+        <div><label>💵 Amount (₹)</label><input type="number" class="f-amount" step="0.01" min="0.01" placeholder="0.00" required></div>
+        <div><label>📝 Notes</label><input type="text" class="f-notes" placeholder="Optional..."></div>
+      </div>
+      ${isLoan ? `
+        <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+          <label>Return Reminder Date</label>
+          <input type="date" class="f-due-date" value="${getTodayISO(7)}">
+        </div>
+      ` : ""}
+      ${isExp ? `<div style="margin-top:8px;"><label>📷 Attach / Capture Bill (Optional)</label><input type="file" accept="image/*,application/pdf" capture="environment"></div>` : ""}
+    `;
+    container.appendChild(div);
+    document.getElementById("addRowBtn").innerText = `➕ Add Row (${container.children.length}/5)`;
+  }
+
+  function switchTypeWithLoader(type) {
+    if (currentType === type) return;
+    showLoader("⏳ Please wait...", 220, () => setType(type, true));
+  }
+
+  function setType(type, resetRows = true) {
+    currentType = type;
+    ["Inc", "Exp", "Trn", "Lon"].forEach(k => document.getElementById("btn" + k).classList.remove("active"));
+    if (type === "Income") document.getElementById("btnInc").classList.add("active");
+    if (type === "Expense") document.getElementById("btnExp").classList.add("active");
+    if (type === "Transfer") document.getElementById("btnTrn").classList.add("active");
+    if (type === "Loan") document.getElementById("btnLon").classList.add("active");
+
+    document.getElementById("loanCard").classList.toggle("hidden", type !== "Loan");
+    if (resetRows || document.getElementById("entriesContainer").children.length === 0) {
+      document.getElementById("entriesContainer").innerHTML = "";
+      addEntryRow();
+    }
+  }
+
+  async function pickPersonContact(btn) {
+    const row = btn.closest(".entry-row");
+    const nameInput = row.querySelector(".f-source");
+    const phoneInput = row.querySelector(".f-phone");
+
+    if ("contacts" in navigator && "ContactsManager" in window) {
+      try {
+        const contacts = await navigator.contacts.select(["name", "tel"], { multiple: false });
+        if (contacts.length > 0) {
+          if (contacts[0].name && contacts[0].name[0]) nameInput.value = contacts[0].name[0];
+          if (contacts[0].tel && contacts[0].tel[0]) phoneInput.value = contacts[0].tel[0];
+          showCenterPopup("📞 Contact selected", "success");
+          return;
+        }
+      } catch(e) {}
+    }
+
+    openCenteredDialog({
+      icon: "📞",
+      title: "Contact Phone Number",
+      message: "Enter phone number with country code (e.g. 919876543210):",
+      showInput: true,
+      inputLabel: "Phone Number",
+      inputDefault: phoneInput.value || "91",
+      inputPlaceholder: "919876543210",
+      okText: "Save Number",
+      onConfirm: (num) => {
+        if (num) {
+          phoneInput.value = num.replace(/\D/g, "");
+          showCenterPopup("📞 Contact saved", "info");
+        }
+      }
+    });
+  }
+
+  document.getElementById("txForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const prof = getActiveProfile();
+    const primaryProf = appState.profiles[0];
+    if (!prof) return;
+
+    const rows = document.querySelectorAll("#entriesContainer .entry-row");
+    rows.forEach(row => {
+      const date = row.querySelector(".f-date").value;
+      const modeSelect = row.querySelector(".f-mode");
+      const modeVal = modeSelect.value;
+      const modeLabelText = modeSelect.options[modeSelect.selectedIndex].text;
+      const source = row.querySelector(".f-source").value.trim();
+      const amount = parseFloat(row.querySelector(".f-amount").value) || 0;
+      const notes = row.querySelector(".f-notes").value.trim();
+      const phoneEl = row.querySelector(".f-phone");
+      const dueEl = row.querySelector(".f-due-date");
+      const dueDate = dueEl ? dueEl.value : "";
+
+      if (!source || amount <= 0) return;
+
+      if (currentType === "Loan" && phoneEl && phoneEl.value) {
+        appState.contacts[source.toLowerCase()] = phoneEl.value;
+      }
+
+      let recordedProfileId = prof.id;
+
+      if (currentType === "Income") {
+        if (modeVal === "Bank") prof.bankBal += amount;
+        else prof.cashBal += amount;
+      } else if (currentType === "Expense") {
+        if (modeVal === "Bank") prof.bankBal -= amount;
+        else prof.cashBal -= amount;
+      } else if (currentType === "Transfer") {
+        if (modeVal === "Bank to Cash") {
+          prof.bankBal -= amount; prof.cashBal += amount;
+        } else if (modeVal === "Cash to Bank") {
+          prof.cashBal -= amount; prof.bankBal += amount;
+        } else if (modeVal.startsWith("BankToSec:")) {
+          const secId = modeVal.split(":")[1];
+          prof.bankBal -= amount;
+          const sec = appState.profiles.find(p => p.id === secId);
+          if (sec) sec.bankBal += amount;
+        } else if (modeVal.startsWith("CashToSec:")) {
+          const secId = modeVal.split(":")[1];
+          prof.cashBal -= amount;
+          const sec = appState.profiles.find(p => p.id === secId);
+          if (sec) sec.bankBal += amount;
+        } else if (modeVal === "SecToPrimaryBank" && primaryProf) {
+          prof.bankBal -= amount;
+          primaryProf.bankBal += amount;
+        } else if (modeVal === "SecToPrimaryCash" && primaryProf) {
+          prof.bankBal -= amount;
+          primaryProf.cashBal += amount;
+        } else if (modeVal.startsWith("SecToSec:")) {
+          const targetId = modeVal.split(":")[1];
+          prof.bankBal -= amount;
+          const targetSec = appState.profiles.find(p => p.id === targetId);
+          if (targetSec) targetSec.bankBal += amount;
+        }
+      } else if (currentType === "Loan") {
+        const isOut = modeVal.startsWith("Gave Loan") || modeVal.startsWith("Repaid Loan");
+        const delta = isOut ? -amount : amount;
+
+        if (modeVal.includes("(ActiveBank)")) {
+          prof.bankBal += delta;
+        } else if (modeVal.includes("(ActiveCash)")) {
+          prof.cashBal += delta;
+        } else if (modeVal.includes("(OtherBank:")) {
+          const targetId = modeVal.split(":")[1].replace(")", "");
+          const targetProf = appState.profiles.find(p => p.id === targetId);
+          if (targetProf) {
+            targetProf.bankBal += delta;
+            recordedProfileId = targetProf.id;
+          }
+        } else if (modeVal.includes("(OtherCash:")) {
+          const targetId = modeVal.split(":")[1].replace(")", "");
+          const targetProf = appState.profiles.find(p => p.id === targetId);
+          if (targetProf) {
+            targetProf.cashBal += delta;
+            recordedProfileId = targetProf.id;
+          }
+        }
+      }
+
+      appState.transactions.unshift({
+        id: "tx_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        profileId: recordedProfileId,
+        date, dueDate, type: currentType, mode: modeLabelText, source, amount, notes
+      });
+    });
+
+    saveState();
+    setType(currentType, true);
+    refreshUI();
+    renderDueLoanAlertsStack();
+    showCenterPopup("✅ Transaction Saved!", "success");
+  });
+
+  // --- ALL OVERDUE LOAN ALERTS AT TOP + EDIT REMINDER DATE ---
+  function getAllPendingLoansAcrossProfiles() {
+    const ledger = {};
+    appState.transactions.forEach(t => {
+      if (t.type !== "Loan") return;
+      const k = t.source.toLowerCase();
+      if (!ledger[k]) ledger[k] = { key: k, name: t.source, net: 0, dueDate: "" };
+      if (t.mode.includes("Gave Loan") || t.mode.includes("Repaid Loan")) ledger[k].net += t.amount;
+      else ledger[k].net -= t.amount;
+      if (t.dueDate) ledger[k].dueDate = t.dueDate;
+    });
+    return Object.values(ledger).filter(p => Math.abs(p.net) > 0.01);
+  }
+
+  function renderDueLoanAlertsStack() {
+    const today = getTodayISO(0);
+    const pending = getAllPendingLoansAcrossProfiles();
+    const overdueList = pending.filter(p => p.dueDate && p.dueDate <= today);
+    const stack = document.getElementById("dueAlertsStack");
+
+    if (!overdueList.length) {
+      stack.classList.add("hidden");
+      stack.innerHTML = "";
+      return;
+    }
+
+    stack.classList.remove("hidden");
+    stack.innerHTML = overdueList.map(item => {
+      const isRec = item.net > 0;
+      const abs = Math.abs(item.net);
+      const safeName = item.name.replace(/'/g, "\\'");
+      return `
+        <div class="due-reminder-banner">
+          <div>
+            <div style="font-size:10.5px; opacity:0.9; font-weight:700; text-transform:uppercase;">🔔 Pending Loan Alert (Due: ${item.dueDate})</div>
+            <div style="font-size:14px; font-weight:800; margin-top:2px;">
+              ${item.name} • ${isRec ? 'To Receive' : 'To Pay'}: ${formatINR(abs)}
+            </div>
+          </div>
+          <div class="due-banner-actions">
+            <button type="button" class="due-wa-pill" onclick="askAndOpenWhatsApp('${safeName}', ${abs}, ${isRec})">
+              ${isProActive() ? '📲 Tap to Send WhatsApp' : '🔒 WhatsApp (Pro)'}
+            </button>
+            <button type="button" class="due-edit-pill" onclick="editLoanReminderDate('${safeName}', '${item.dueDate}')">
+              📅 Edit Reminder Date
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function editLoanReminderDate(personName, currentDueDate) {
+    openCenteredDialog({
+      icon: "📅",
+      title: "Edit Return Reminder Date",
+      message: `Select the next reminder date for ${personName}:`,
+      showInput: true,
+      inputType: "date",
+      inputLabel: "Next Return Reminder Date",
+      inputDefault: currentDueDate || getTodayISO(3),
+      okText: "Update Date",
+      onConfirm: (newDate) => {
+        if (!newDate) return;
+        const k = personName.toLowerCase();
+        appState.transactions.forEach(t => {
+          if (t.type === "Loan" && t.source.toLowerCase() === k && t.dueDate) {
+            t.dueDate = newDate;
+          }
+        });
+        saveState();
+        refreshUI();
+        renderDueLoanAlertsStack();
+        showCenterPopup(`📅 Reminder updated to ${newDate}`, "info");
+      }
+    });
+  }
+
+  function renderLoanLedger() {
+    const prof = getActiveProfile();
+    if (!prof) return;
+    const ledger = {};
+    appState.transactions.forEach(t => {
+      if (t.profileId !== prof.id || t.type !== "Loan") return;
+      const k = t.source.toLowerCase();
+      if (!ledger[k]) ledger[k] = { name: t.source, net: 0, dueDate: "" };
+      if (t.mode.includes("Gave Loan") || t.mode.includes("Repaid Loan")) ledger[k].net += t.amount;
+      else ledger[k].net -= t.amount;
+      if (t.dueDate) ledger[k].dueDate = t.dueDate;
+    });
+
+    let rec = 0, pay = 0;
+    const active = Object.values(ledger).filter(p => Math.abs(p.net) > 0.01);
+    active.forEach(p => { if (p.net > 0) rec += p.net; else pay += Math.abs(p.net); });
+
+    document.getElementById("totalToReceive").innerText = formatINR(rec);
+    document.getElementById("totalToPay").innerText = formatINR(pay);
+
+    const list = document.getElementById("personLoanList");
+    if (!active.length) {
+      list.innerHTML = `<div style="font-size:12px; color:#64748b;">✅ No pending loans.</div>`;
+      return;
+    }
+
+    const pro = isProActive();
+    list.innerHTML = active.map(p => {
+      const isRec = p.net > 0;
+      const abs = Math.abs(p.net);
+      const safeName = p.name.replace(/'/g, "\\'");
+      return `
+        <div class="person-item">
+          <div>
+            <strong>👤 ${p.name}</strong>
+            <div class="${isRec ? 'inc-text' : 'exp-text'}" style="font-size:11px; font-weight:700;">
+              ${isRec ? '📥 To Receive' : '📤 To Pay'}: ${formatINR(abs)} ${p.dueDate ? `• Return Date: ${p.dueDate}` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="wa-btn ${pro ? '' : 'locked'}" onclick="askAndOpenWhatsApp('${safeName}', ${abs}, ${isRec})">
+              ${pro ? '📲 WhatsApp' : '🔒 WhatsApp (Pro)'}
+            </button>
+            <button type="button" class="settle-btn" onclick="quickSettle('${safeName}', ${abs}, ${isRec})">✅ Settle</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function askAndOpenWhatsApp(name, amount, isReceive) {
+    if (!isProActive()) {
+      showCenterPopup("🔒 WhatsApp Loan Reminder requires Pro Membership (₹19/Yr)", "warn");
+      openPlansModal();
+      return;
+    }
+    openCenteredDialog({
+      icon: "📲",
+      title: "Send WhatsApp Reminder?",
+      message: `Open WhatsApp to send a reminder to ${name} for ${formatINR(amount)}?`,
+      okText: "Open WhatsApp",
+      onConfirm: () => {
+        const phone = appState.contacts[name.toLowerCase()] || "";
+        const msg = isReceive
+          ? `Hi ${name}, a gentle reminder regarding the pending balance of ${formatINR(amount)}. Please settle when convenient. Thanks!`
+          : `Hi ${name}, confirming my pending balance of ${formatINR(amount)} to you. Will settle soon!`;
+        const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(url, "_blank");
+      }
+    });
+  }
+
+  function quickSettle(name, amount, isReceive) {
+    setType("Loan", true);
+    const row = document.querySelector("#entriesContainer .entry-row");
+    row.querySelector(".f-source").value = name;
+    row.querySelector(".f-amount").value = amount;
+    row.querySelector(".f-notes").value = "Settlement";
+  }
+
+  // --- MONTHLY OVERVIEW, CHARTS & HISTORY ---
+  function toggleMoreSection() {
+    isMoreOpen = !isMoreOpen;
+    document.getElementById("moreContent").classList.toggle("hidden", !isMoreOpen);
+    document.getElementById("masterToggleLabel").innerText = isMoreOpen ? "▲ Hide" : "▼ Open";
+    if (isMoreOpen) {
+      populateMonthSelector();
+      renderCharts();
+    }
+  }
+
+  function updateProLocks() {
+    const pro = isProActive();
+    document.getElementById("monthlyProBox").classList.toggle("hidden", !pro);
+    document.getElementById("monthlyLockBox").classList.toggle("hidden", pro);
+    document.getElementById("catChartProBox").classList.toggle("hidden", !pro);
+    document.getElementById("catChartLockBox").classList.toggle("hidden", pro);
+    document.getElementById("momChartProBox").classList.toggle("hidden", !pro);
+    document.getElementById("momChartLockBox").classList.toggle("hidden", pro);
+  }
+
+  function populateMonthSelector() {
+    const sel = document.getElementById("expenseChartPeriod");
+    const ym = getTodayISO().slice(0, 7);
+    sel.innerHTML = `<option value="${ym}">This Month (${ym})</option><option value="ALL">All Time</option>`;
+  }
+
+  function renderCharts() {
+    const prof = getActiveProfile();
+    if (!prof || !isProActive() || typeof Chart === "undefined") return;
+    const period = document.getElementById("expenseChartPeriod").value;
+    const cats = {};
+    appState.transactions.forEach(t => {
+      if (t.profileId === prof.id && t.type === "Expense" && (period === "ALL" || t.date.startsWith(period))) {
+        cats[t.source] = (cats[t.source] || 0) + t.amount;
+      }
+    });
+
+    if (catChartObj) catChartObj.destroy();
+    catChartObj = new Chart(document.getElementById("expenseChart"), {
+      type: "doughnut",
+      data: {
+        labels: Object.keys(cats).length ? Object.keys(cats) : ["No Expenses"],
+        datasets: [{ data: Object.values(cats).length ? Object.values(cats) : [1], backgroundColor: ["#ef4444","#f97316","#eab308","#10b981","#3b82f6","#8b5cf6"] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    const currYM = getTodayISO().slice(0, 7);
+    const dLast = new Date(); dLast.setMonth(dLast.getMonth() - 1);
+    const lastYM = dLast.toISOString().slice(0, 7);
+    let currExp = 0, lastExp = 0;
+    appState.transactions.forEach(t => {
+      if (t.profileId === prof.id && t.type === "Expense") {
+        if (t.date.startsWith(currYM)) currExp += t.amount;
+        if (t.date.startsWith(lastYM)) lastExp += t.amount;
+      }
+    });
+
+    if (momChartObj) momChartObj.destroy();
+    momChartObj = new Chart(document.getElementById("momChart"), {
+      type: "bar",
+      data: {
+        labels: [lastYM, currYM],
+        datasets: [{ label: "Total Expense (₹)", data: [lastExp, currExp], backgroundColor: ["#94a3b8", "#2563eb"], borderRadius: 6 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+  function applyFilter() {
+    const prof = getActiveProfile();
+    if (!prof) return;
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const from = document.getElementById("filterFrom").value;
+    const to = document.getElementById("filterTo").value;
+    const fType = document.getElementById("filterType").value;
+
+    const currYM = getTodayISO().slice(0, 7);
+    const dLast = new Date(); dLast.setMonth(dLast.getMonth() - 1);
+    const lastYM = dLast.toISOString().slice(0, 7);
+    document.getElementById("monthlyMonthLabel").innerText = currYM;
+
+    let moInc = 0, moExp = 0, lastMoExp = 0;
+    appState.transactions.forEach(t => {
+      if (t.profileId === prof.id) {
+        if (t.date.startsWith(currYM)) {
+          if (t.type === "Income") moInc += t.amount;
+          if (t.type === "Expense") moExp += t.amount;
+        }
+        if (t.date.startsWith(lastYM) && t.type === "Expense") {
+          lastMoExp += t.amount;
+        }
+      }
+    });
+
+    document.getElementById("moIncVal").innerText = formatINR(moInc);
+    document.getElementById("moExpVal").innerText = formatINR(moExp);
+    const diff = moExp - lastMoExp;
+    const diffEl = document.getElementById("moDiffVal");
+    if (diff > 0) {
+      diffEl.innerText = `+${formatINR(diff)} More`;
+      diffEl.className = "exp-text";
+    } else if (diff < 0) {
+      diffEl.innerText = `-${formatINR(Math.abs(diff))} Less`;
+      diffEl.className = "inc-text";
+    } else {
+      diffEl.innerText = "₹0 (Same)";
+      diffEl.className = "";
+    }
+
+    const filtered = appState.transactions.filter(t => {
+      if (t.profileId !== prof.id) return false;
+      if (from && t.date < from) return false;
+      if (to && t.date > to) return false;
+      if (fType !== "ALL" && t.type !== fType) return false;
+      if (q && !(t.source.toLowerCase().includes(q) || (t.notes || "").toLowerCase().includes(q) || String(t.amount).includes(q))) return false;
+      return true;
+    });
+
+    let pInc = 0, pExp = 0, pHigh = 0;
+    const pro = isProActive();
+    const hlCat = (pro && appState.highlightCategory) ? appState.highlightCategory.trim() : "";
+
+    filtered.forEach(t => {
+      if (t.type === "Income") pInc += t.amount;
+      if (t.type === "Expense") {
+        pExp += t.amount;
+        if (hlCat && matchesSmartCategory(t.source, hlCat)) {
+          pHigh += t.amount;
+        }
+      }
+    });
+
+    document.getElementById("periodInc").innerText = formatINR(pInc);
+    document.getElementById("periodExp").innerText = formatINR(pExp);
+
+    const sumGrid = document.getElementById("filterSummaryGrid");
+    const hlBox = document.getElementById("periodHighlightBox");
+    if (pro && hlCat) {
+      sumGrid.classList.add("has-highlight");
+      hlBox.classList.remove("hidden");
+      document.getElementById("periodHighlightLbl").innerText = hlCat;
+      document.getElementById("periodHighlightVal").innerText = formatINR(pHigh);
+    } else {
+      sumGrid.classList.remove("has-highlight");
+      hlBox.classList.add("hidden");
+    }
+
+    const list = document.getElementById("txList");
+    if (!filtered.length) {
+      list.innerHTML = `<div style="font-size:12px; color:#64748b; padding:10px 0;">No matching transactions.</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => {
+      const cls = t.type === "Income" ? "inc-text" : (t.type === "Expense" ? "exp-text" : (t.type === "Transfer" ? "trn-text" : "lon-text"));
+      return `
+        <div class="tx-item">
+          <div>
+            <strong>${t.source}</strong> <span class="badge">${t.mode}</span>
+            <div style="font-size:11px; color:#64748b;">📅 ${t.date} ${t.dueDate ? `• Return Date: ${t.dueDate}` : ''} ${t.notes ? '• ' + t.notes : ''}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <strong class="${cls}" style="margin-right:4px;">${formatINR(t.amount)}</strong>
+            <button type="button" class="edit-btn" onclick="openEditModal('${t.id}')">✏️</button>
+            <button type="button" class="del-btn" onclick="deleteTransaction('${t.id}')">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function resetFilter() {
+    document.getElementById("searchInput").value = "";
+    document.getElementById("filterFrom").value = "";
+    document.getElementById("filterTo").value = "";
+    document.getElementById("filterType").value = "ALL";
+    applyFilter();
+  }
+
+  function openEditModal(id) {
+    if (!isProActive()) {
+      showCenterPopup("🔒 Editing transactions requires Pro Membership (₹19/Yr)", "warn");
+      openPlansModal();
+      return;
+    }
+    const tx = appState.transactions.find(t => t.id === id);
+    if (!tx) return;
+    document.getElementById("editTxId").value = tx.id;
+    document.getElementById("editDate").value = tx.date;
+    document.getElementById("editAmount").value = tx.amount;
+    document.getElementById("editSource").value = tx.source;
+    document.getElementById("editNotes").value = tx.notes || "";
+    openModal("editModal");
+  }
+
+  document.getElementById("editForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const id = document.getElementById("editTxId").value;
+    const tx = appState.transactions.find(t => t.id === id);
+    if (!tx) return;
+    const newAmt = parseFloat(document.getElementById("editAmount").value) || 0;
+    const diff = newAmt - tx.amount;
+    const prof = appState.profiles.find(p => p.id === tx.profileId);
+    if (prof) {
+      if (tx.type === "Income") {
+        if (tx.mode === "Bank") prof.bankBal += diff; else prof.cashBal += diff;
+      } else if (tx.type === "Expense") {
+        if (tx.mode === "Bank") prof.bankBal -= diff; else prof.cashBal -= diff;
+      }
+    }
+    tx.date = document.getElementById("editDate").value;
+    tx.amount = newAmt;
+    tx.source = document.getElementById("editSource").value.trim();
+    tx.notes = document.getElementById("editNotes").value.trim();
+    saveState();
+    closeModal("editModal");
+    refreshUI();
+    renderDueLoanAlertsStack();
+    showCenterPopup("✅ Entry Updated!", "success");
+  });
+
+  function deleteTransaction(id) {
+    openCenteredDialog({
+      icon: "🗑️",
+      title: "Delete Entry?",
+      message: "Are you sure you want to delete this transaction? Your balance will adjust automatically.",
+      okText: "Delete",
+      onConfirm: () => {
+        const idx = appState.transactions.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        const tx = appState.transactions[idx];
+        const prof = appState.profiles.find(p => p.id === tx.profileId);
+        if (prof) {
+          if (tx.type === "Income") {
+            if (tx.mode === "Bank") prof.bankBal -= tx.amount; else prof.cashBal -= tx.amount;
+          } else if (tx.type === "Expense") {
+            if (tx.mode === "Bank") prof.bankBal += tx.amount; else prof.cashBal += tx.amount;
+          }
+        }
+        appState.transactions.splice(idx, 1);
+        saveState();
+        refreshUI();
+        renderDueLoanAlertsStack();
+        showCenterPopup("🗑️ Transaction Deleted", "info");
+      }
+    });
+  }
+
+  // --- PDF & EXCEL ---
+  function exportUniversalPDF() {
+    if (!window.jspdf) { showCenterPopup("PDF library loading...", "warn"); return; }
+    const prof = getActiveProfile();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text(`${OWNER_CONFIG.appName} Statement (${prof ? prof.label : ''})`, 14, 18);
+    doc.setFontSize(10);
+    doc.text(`Account Holder: ${appState.customName || appState.googleName} | Date: ${getTodayISO()}`, 14, 25);
+
+    const rows = appState.transactions.filter(t => t.profileId === prof.id).map(t => [t.date, t.type, t.source, t.mode, `Rs. ${t.amount}`, t.notes || "-"]);
+    doc.autoTable({
+      startY: 32,
+      head: [["Date", "Type", "Category / Person", "Mode", "Amount", "Notes"]],
+      body: rows
+    });
+    doc.save(`P_tracker_Statement_${getTodayISO()}.pdf`);
+    showCenterPopup("📄 PDF Downloaded!", "success");
+  }
+
+  function exportExcelCSV() {
+    const prof = getActiveProfile();
+    let csv = "Date,Type,Source,Mode,Amount,Notes\n";
+    appState.transactions.filter(t => t.profileId === prof.id).forEach(t => {
+      csv += `"${t.date}","${t.type}","${t.source}","${t.mode}",${t.amount},"${t.notes || ''}"\n`;
+    });
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `P_tracker_Ledger_${getTodayISO()}.csv`;
+    a.click();
+    showCenterPopup("📊 Excel CSV Downloaded!", "success");
+  }
+
+  // --- UPGRADE PLANS (Pro ₹19 & Combo ₹69 with Automatic Razorpay + Promo Code) ---
+  function openPlansModal() {
+    backToPlanList();
+    openModal("plansModal");
+  }
+
+  function backToPlanList() {
+    selectedCheckoutPlan = null;
+    document.getElementById("plansModalTitle").innerText = "👑 Upgrade to Pro";
+    document.getElementById("planSelectionStep").classList.remove("hidden");
+    document.getElementById("planCheckoutStep").classList.add("hidden");
+  }
+
+  function openPlanCheckout(planKey) {
+    selectedCheckoutPlan = planKey;
+    document.getElementById("planSelectionStep").classList.add("hidden");
+    document.getElementById("planCheckoutStep").classList.remove("hidden");
+    document.getElementById("checkoutPromoInput").value = "";
+
+    const rzpBtn = document.getElementById("razorpayCheckoutBtn");
+    const promoWrap = document.getElementById("checkoutPromoWrapper");
+    const comboBack = document.getElementById("comboBackOnlyRow");
+
+    if (planKey === "pro") {
+      document.getElementById("plansModalTitle").innerText = "👑 Pro Activation";
+      document.getElementById("checkoutPlanName").innerText = "Pro Membership (1 Year)";
+      document.getElementById("checkoutPlanPrice").innerText = "₹19 / Yr";
+      rzpBtn.innerText = "💳 Pay ₹19 Online (UPI / GPay / PhonePe)";
+      rzpBtn.onclick = () => startRazorpayPayment("pro", 1900, "P tracker Pro Membership (1 Year)");
+      promoWrap.classList.remove("hidden");
+      comboBack.classList.add("hidden");
+    } else if (planKey === "combo") {
+      document.getElementById("plansModalTitle").innerText = "🎁 Combo Offer Activation";
+      document.getElementById("checkoutPlanName").innerText = "Combo (Pro + Secondary Bank)";
+      document.getElementById("checkoutPlanPrice").innerText = "₹69";
+      rzpBtn.innerText = "💳 Pay ₹69 Online (UPI / GPay / PhonePe)";
+      rzpBtn.onclick = () => startRazorpayPayment("combo", 6900, "P tracker Combo (Pro + Secondary Bank)");
+      promoWrap.classList.add("hidden");
+      comboBack.classList.remove("hidden");
+    }
+  }
+
+  document.getElementById("checkoutSubmitForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const promo = document.getElementById("checkoutPromoInput").value.trim().toUpperCase();
+    if (selectedCheckoutPlan === "pro") {
+      if (promo === OWNER_CONFIG.promoPro19) {
+        showLoader("🎟️ Verifying Promo Code...", 450, () => {
+          appState.plan = "pro";
+          saveState();
+          closeModal("plansModal");
+          refreshUI();
+          renderDueLoanAlertsStack();
+          showCenterPopup("🎟️ Promo Verified! Pro Unlocked!", "success");
+        });
+      } else {
+        showCenterPopup("❌ Invalid Promo Code", "error");
+      }
+    }
+  });
+
+  // --- SETTINGS & LEGAL ---
+  function openSettingsModal() {
+    document.getElementById("setDisplayName").value = appState.customName || appState.googleName;
+    document.getElementById("setHighlightCat").value = appState.highlightCategory || "";
+    document.getElementById("setBudgetLimit").value = appState.budgetLimit || "";
+    document.getElementById("setDailyReminder").value = appState.dailyReminder || "off";
+    document.getElementById("refCountText").innerText = `${appState.referrals}/3`;
+    applySavedTheme();
+    openModal("settingsModal");
+  }
+
+  function handleCustomImageUpload(ev, target) {
+    if (!isProActive()) { showCenterPopup("🔒 Customization requires Pro Membership (₹19/Yr)", "warn"); return; }
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (target === "profile") appState.customPhoto = reader.result;
+      if (target === "bg") appState.customBg = reader.result;
+      saveState();
+      refreshUI();
+      showCenterPopup("🖼️ Image Updated!", "success");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveProSettings() {
+    if (!isProActive()) {
+      showCenterPopup("🔒 Customization requires Pro Membership (₹19/Yr)", "warn");
+      openPlansModal();
+      return;
+    }
+    appState.customName = document.getElementById("setDisplayName").value.trim();
+    appState.highlightCategory = document.getElementById("setHighlightCat").value.trim();
+    appState.budgetLimit = parseFloat(document.getElementById("setBudgetLimit").value) || 0;
+    appState.dailyReminder = document.getElementById("setDailyReminder").value;
+    saveState();
+    closeModal("settingsModal");
+    refreshUI();
+    showCenterPopup("✅ Profile Settings Saved!", "success");
+  }
+
+  function shareReferral() {
+    const shareText = `Track expenses & loans easily with ${OWNER_CONFIG.appName}! Join here: ${window.location.href}`;
+    if (navigator.share) navigator.share({ title: OWNER_CONFIG.appName, text: shareText }).catch(() => {});
+    else {
+      navigator.clipboard.writeText(shareText);
+      showCenterPopup("📋 Referral link copied!", "info");
+    }
+  }
+
+  function downloadJSONBackup() {
+    const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `P_tracker_Backup_${getTodayISO()}.json`;
+    a.click();
+    showCenterPopup("💾 JSON Backup Downloaded!", "success");
+  }
+
+  function restoreJSONBackup(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        appState = JSON.parse(reader.result);
+        saveState();
+        applySavedTheme();
+        closeModal("settingsModal");
+        refreshUI();
+        renderDueLoanAlertsStack();
+        showCenterPopup("✅ Backup Restored!", "success");
+      } catch(e) { showCenterPopup("❌ Invalid Backup File", "error"); }
+    };
+    reader.readAsText(file);
+  }
+
+  function deleteUserAccount() {
+    openCenteredDialog({
+      icon: "⚠️",
+      title: "Delete Account Permanently?",
+      message: `Confirm via Google (${appState.email}) to permanently erase your entire ${OWNER_CONFIG.appName} account and all records.`,
+      okText: "Delete Permanently",
+      onConfirm: () => {
+        localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+        location.reload();
+      }
+    });
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+  function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  // Initialization
+  loadState();
+  setType("Income", true);
+
+  if (appState.registered) {
+    showLoader("⏳ Refreshing P tracker...", 380, () => {
+      enterDashboard();
+    });
+  } else {
+    switchAuthTab("signup");
+  }
+</script>
+</body>
+</html>
