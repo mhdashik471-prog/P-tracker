@@ -12,6 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -325,10 +326,6 @@
   }
   .plan-card.combo { border-color: #f59e0b; background: #fffbeb; }
   .plan-price { font-size: 18px; font-weight: 900; color: #0f172a; }
-  .bank-pay-box {
-    background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 14px; padding: 12px;
-    margin-bottom: 12px; font-size: 12px; line-height: 1.55; color: #0c4a6e;
-  }
 
   /* Dark Theme */
   body.dark-theme { background: linear-gradient(135deg, #020617 0%, #0f172a 100%); color: #f1f5f9; }
@@ -337,7 +334,7 @@
     background: rgba(15, 23, 42, 0.94); border-color: rgba(148, 163, 184, 0.22); color: #f1f5f9;
   }
   body.dark-theme .user-chip, body.dark-theme .section-title, body.dark-theme .modal-header h3 { color: #f8fafc; }
-  body.dark-theme .entry-row, body.dark-theme .filter-summary, body.dark-theme .person-item, body.dark-theme .plan-card, body.dark-theme .consent-scroll, body.dark-theme .bank-pay-box {
+  body.dark-theme .entry-row, body.dark-theme .filter-summary, body.dark-theme .person-item, body.dark-theme .plan-card, body.dark-theme .consent-scroll {
     background: rgba(30, 41, 59, 0.8); border-color: rgba(148, 163, 184, 0.25); color: #f1f5f9;
   }
   body.dark-theme input, body.dark-theme select { background: #0f172a; border-color: #334155; color: #f8fafc; }
@@ -385,7 +382,7 @@
         <span style="font-size:18px; color:#2563eb;">G</span> Sign Up / Restore with Google
       </button>
       <p style="font-size:11px; color:#64748b; margin-top:10px; line-height:1.45;">
-        Email OTP verification is required once during Sign Up or App Reinstall. Regular logins only need Username & Password.
+        Connect your Google account & verify Email OTP once during Sign Up or Reinstall. Regular logins use Username & Password.
       </p>
     </div>
 
@@ -798,7 +795,6 @@
       </p>
     </div>
 
-    <!-- Automatic Razorpay Payment Button -->
     <button type="button" class="razorpay-btn" onclick="startRazorpayPayment('bank49', 4900, 'Secondary Bank Account (Lifetime)')">
       💳 Pay ₹49 Online (UPI / GPay / PhonePe)
     </button>
@@ -859,7 +855,6 @@
         </div>
       </div>
 
-      <!-- Automatic Razorpay Payment Button -->
       <button type="button" class="razorpay-btn" id="razorpayCheckoutBtn">
         💳 Pay Online (UPI / GPay / PhonePe)
       </button>
@@ -1044,18 +1039,19 @@
 
 <script>
   // =========================================================================
-  // P TRACKER — OWNER CONFIGURATION (Paste your Razorpay & Apps Script keys here)
+  // P TRACKER — OWNER CONFIGURATION
   // =========================================================================
   const OWNER_CONFIG = {
     appName: "P tracker",
     supportEmail: "mhdashik471@gmail.com",
-    razorpayKeyId: "",           // Paste your Razorpay Key ID here (e.g., "rzp_live_xxxxxxxx")
-    verificationBackendUrl: "",  // Paste your Google Apps Script Web App URL here
+    googleClientId: "113559402718-05b48kr74oh9bvgcaudq771scgf69qcs.apps.googleusercontent.com",
+    razorpayKeyId: "",           // Paste Razorpay Key ID once ready
+    verificationBackendUrl: "",  // Paste Google Apps Script Web App URL once ready
     promoPro19: "ASK471",        // Unlocks ₹19 Pro Membership
     promoBank49: "ASK256"        // Unlocks ₹49 Secondary Bank Account
   };
 
-  const STORAGE_KEY = "p_tracker_app_v1";
+  const STORAGE_KEY = "p_tracker_app_v2";
   const SESSION_UNLOCKED_KEY = "p_tracker_session_unlocked";
   const MAX_BANK_ACCOUNTS = 5;
 
@@ -1079,6 +1075,7 @@
   let generatedOtp = "123456";
   let selectedCheckoutPlan = null;
   let isReinstallOtpFlow = false;
+  let googleTokenClient = null;
 
   let appState = {
     registered: false,
@@ -1106,6 +1103,38 @@
     contacts: {},
     verifiedPayments: []
   };
+
+  function initGoogleIdentityClient() {
+    if (!OWNER_CONFIG.googleClientId || !window.google || !google.accounts || !google.accounts.oauth2) return;
+    try {
+      googleTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: OWNER_CONFIG.googleClientId,
+        scope: "https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive.appdata",
+        callback: async (tokenResponse) => {
+          if (tokenResponse && tokenResponse.access_token) {
+            showLoader("🔍 Fetching Google Account Profile...", 300);
+            try {
+              const infoResp = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+                headers: { Authorization: "Bearer " + tokenResponse.access_token }
+              });
+              const profile = await infoResp.json();
+              appState.email = profile.email || "user@gmail.com";
+              appState.googleName = profile.name || "P tracker User";
+              appState.googlePhoto = profile.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(appState.googleName)}&background=2563eb&color=fff&size=160&bold=true`;
+            } catch (e) {
+              appState.email = appState.email || "user@gmail.com";
+              appState.googleName = appState.googleName || "P tracker User";
+              appState.googlePhoto = appState.googlePhoto || "https://ui-avatars.com/api/?name=PT&background=2563eb&color=fff&size=160&bold=true";
+            }
+            document.getElementById("loadingOverlay").classList.add("hidden");
+            startSignUpEmailOtpStep();
+          } else {
+            showCenterPopup("❌ Google Sign-In cancelled", "warn");
+          }
+        }
+      });
+    } catch (e) {}
+  }
 
   function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -1219,7 +1248,7 @@
     return new Date(d.getTime() - tz * 60000).toISOString().split("T")[0];
   }
 
-  // --- 100% AUTOMATIC RAZORPAY PAYMENT & SERVER VERIFICATION ---
+  // --- AUTOMATIC RAZORPAY PAYMENT & SERVER VERIFICATION ---
   function startRazorpayPayment(planKey, amountPaise, descriptionText) {
     if (planKey === "bank49" || planKey === "combo") {
       if (getTotalBankCount() >= MAX_BANK_ACCOUNTS) {
@@ -1251,7 +1280,6 @@
       },
       theme: { color: "#2563eb" },
       handler: function (response) {
-        // Payment completed in GPay/UPI -> Verify signature automatically
         verifyRazorpayPaymentAutomatic(planKey, response);
       }
     };
@@ -1298,7 +1326,6 @@
       }
     }
 
-    // Verified -> Unlock Plan Automatically
     appState.verifiedPayments.push(payId);
     if (planKey === "pro") {
       appState.plan = "pro";
@@ -1389,7 +1416,7 @@
     }
   }
 
-  // --- SIGN UP (WITH OTP) / REGULAR LOGIN (NO OTP) ---
+  // --- SIGN UP (REAL GOOGLE OAUTH + OTP) / REGULAR LOGIN (NO OTP) ---
   function switchAuthTab(tab) {
     const isSignUp = (tab === "signup");
     document.getElementById("tabSignUpBtn").classList.toggle("active", isSignUp);
@@ -1423,11 +1450,21 @@
 
   function proceedAfterTerms() {
     closeModal("firstSignUpTermsModal");
+    isReinstallOtpFlow = false;
+
+    if (OWNER_CONFIG.googleClientId && window.google && google.accounts && google.accounts.oauth2) {
+      if (!googleTokenClient) initGoogleIdentityClient();
+      if (googleTokenClient) {
+        googleTokenClient.requestAccessToken({ prompt: "consent" });
+        return;
+      }
+    }
+
+    // Fallback if opened directly from file:// before Google script loads
     showLoader("🔐 Connecting to Google & Sending OTP...", 450, () => {
-      appState.email = "user@gmail.com";
-      appState.googleName = "P tracker User";
-      appState.googlePhoto = "https://ui-avatars.com/api/?name=P+tracker&background=2563eb&color=fff&size=160&bold=true";
-      isReinstallOtpFlow = false;
+      appState.email = appState.email || "user@gmail.com";
+      appState.googleName = appState.googleName || "P tracker User";
+      appState.googlePhoto = appState.googlePhoto || "https://ui-avatars.com/api/?name=P+tracker&background=2563eb&color=fff&size=160&bold=true";
       startSignUpEmailOtpStep();
     });
   }
@@ -1854,7 +1891,6 @@
     document.getElementById("yesterdaySpendVal").innerText = formatINR(ySum);
   }
 
-  // --- COMPREHENSIVE TRANSFER & LOAN OPTIONS ACROSS ALL PRIMARY & SECONDARY ACCOUNTS ---
   function getRowConfig(type) {
     const prof = getActiveProfile() || { hasBank: true, bankName: "Bank", hasCash: false, cashName: "Cash" };
     const primaryProf = appState.profiles[0];
@@ -2584,7 +2620,7 @@
     showCenterPopup("📊 Excel CSV Downloaded!", "success");
   }
 
-  // --- UPGRADE PLANS (Pro ₹19 & Combo ₹69 with Automatic Razorpay + Promo Code) ---
+  // --- UPGRADE PLANS ---
   function openPlansModal() {
     backToPlanList();
     openModal("plansModal");
@@ -2744,7 +2780,10 @@
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
-  // Initialization
+  window.addEventListener("load", () => {
+    initGoogleIdentityClient();
+  });
+
   loadState();
   setType("Income", true);
 
